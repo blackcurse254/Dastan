@@ -23,7 +23,12 @@
 const { useState, useEffect } = React;
 const FONT_LINK = `
 @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+@keyframes blobFloat1 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-40px) scale(1.08); } }
+@keyframes blobFloat2 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(-25px,35px) scale(0.94); } }
+@keyframes blobFloat3 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(20px,25px) scale(1.05); } }
 `;
+const GRAIN_SVG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E";
 const COLORS = {
   bg: "#15161C",
   bgGlow: "#1B1E29",
@@ -41,10 +46,14 @@ const COLORS = {
   // بدهی/قسط
   violet: "#A78BFA",
   // اهداف
-  sky: "#38BDF8"
+  sky: "#38BDF8",
   // برند اصلی / ناوبری
+  orange: "#FB923C",
+  // پروژه‌های نقاشی
+  emerald: "#34D399"
+  // گزارش‌ها
 };
-const SWATCHES = [COLORS.teal, COLORS.gold, COLORS.coral, COLORS.violet, COLORS.sky];
+const SWATCHES = [COLORS.teal, COLORS.gold, COLORS.coral, COLORS.violet, COLORS.sky, COLORS.orange, COLORS.emerald];
 function fmt(n) {
   const num = Number(n) || 0;
   return num.toLocaleString("en-US");
@@ -147,6 +156,33 @@ function JalaliDateInput({ value, onChange }) {
   };
   return /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6 } }, /* @__PURE__ */ React.createElement("select", { style: { ...inputStyle, flex: 1 }, value: jd, onChange: (e) => set(jy, jm, Number(e.target.value)) }, days.map((d) => /* @__PURE__ */ React.createElement("option", { key: d, value: d }, d))), /* @__PURE__ */ React.createElement("select", { style: { ...inputStyle, flex: 1.6 }, value: jm, onChange: (e) => set(jy, Number(e.target.value), jd) }, PERSIAN_MONTHS.map((m, i) => /* @__PURE__ */ React.createElement("option", { key: m, value: i + 1 }, m))), /* @__PURE__ */ React.createElement("select", { style: { ...inputStyle, flex: 1 }, value: jy, onChange: (e) => set(Number(e.target.value), jm, jd) }, years.map((y) => /* @__PURE__ */ React.createElement("option", { key: y, value: y }, y))));
 }
+function computeStreak(income, expenses) {
+  const dates = /* @__PURE__ */ new Set();
+  income.forEach((i) => i.date && dates.add(i.date));
+  expenses.forEach((e) => e.date && dates.add(e.date));
+  let streak = 0;
+  let cursor = /* @__PURE__ */ new Date();
+  if (!dates.has(todayISO())) {
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  while (true) {
+    const iso = cursor.toISOString().slice(0, 10);
+    if (dates.has(iso)) {
+      streak++;
+      cursor.setDate(cursor.getDate() - 1);
+    } else {
+      break;
+    }
+  }
+  return streak;
+}
+function daysUntil(iso) {
+  if (!iso) return null;
+  const today = new Date(todayISO());
+  const target = new Date(iso);
+  const diffMs = target.getTime() - today.getTime();
+  return Math.round(diffMs / 864e5);
+}
 const STORAGE_PREFIX = "dastan:";
 function loadList(key, setter) {
   try {
@@ -188,15 +224,83 @@ function PaintProgress({ pct, color = COLORS.sky }) {
     transition: "width .4s ease"
   } }));
 }
+function BarRow({ label, value, max, color, displayValue }) {
+  const pct = max > 0 ? Math.max(2, value / max * 100) : 2;
+  return /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 10 } }, /* @__PURE__ */ React.createElement("div", { style: { width: 76, fontSize: 12, color: COLORS.textDim, flexShrink: 0 } }, label), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, height: 18, background: "#0F1015", borderRadius: 6, overflow: "hidden", border: `1px solid ${COLORS.panelBorder}` } }, /* @__PURE__ */ React.createElement("div", { style: { height: "100%", width: `${pct}%`, background: color, borderRadius: 6, transition: "width .4s ease" } })), /* @__PURE__ */ React.createElement("div", { style: { width: 78, fontSize: 11.5, fontFamily: "'JetBrains Mono', monospace", color: COLORS.textDim, textAlign: "left", flexShrink: 0 } }, displayValue !== void 0 ? displayValue : fmt(value)));
+}
+function Badge({ icon, text, color }) {
+  return /* @__PURE__ */ React.createElement("div", { style: {
+    display: "flex",
+    alignItems: "center",
+    gap: 6,
+    padding: "6px 12px",
+    background: `${color}18`,
+    border: `1px solid ${color}55`,
+    borderRadius: 999,
+    fontSize: 12.5,
+    color
+  } }, /* @__PURE__ */ React.createElement("span", null, icon), /* @__PURE__ */ React.createElement("span", null, text));
+}
+function BackgroundBlobs() {
+  const blobs = [
+    { color: COLORS.teal, top: "-6%", left: "-10%", size: 260, anim: "blobFloat1", dur: "18s" },
+    { color: COLORS.violet, top: "8%", left: "70%", size: 220, anim: "blobFloat2", dur: "22s" },
+    { color: COLORS.coral, top: "55%", left: "-12%", size: 240, anim: "blobFloat3", dur: "20s" },
+    { color: COLORS.gold, top: "72%", left: "68%", size: 200, anim: "blobFloat1", dur: "26s" },
+    { color: COLORS.sky, top: "35%", left: "35%", size: 260, anim: "blobFloat2", dur: "24s" }
+  ];
+  return /* @__PURE__ */ React.createElement("div", { style: { position: "fixed", inset: 0, overflow: "hidden", pointerEvents: "none", zIndex: 0 } }, blobs.map((b, i) => /* @__PURE__ */ React.createElement(
+    "div",
+    {
+      key: i,
+      style: {
+        position: "absolute",
+        top: b.top,
+        left: b.left,
+        width: b.size,
+        height: b.size,
+        borderRadius: "50%",
+        background: b.color,
+        opacity: 0.16,
+        filter: "blur(70px)",
+        mixBlendMode: "screen",
+        animation: `${b.anim} ${b.dur} ease-in-out infinite`
+      }
+    }
+  )));
+}
+function GrainOverlay() {
+  return /* @__PURE__ */ React.createElement("div", { style: {
+    position: "fixed",
+    inset: 0,
+    pointerEvents: "none",
+    zIndex: 1,
+    backgroundImage: `url("${GRAIN_SVG}")`,
+    opacity: 0.05,
+    mixBlendMode: "overlay"
+  } });
+}
+function PaintDrip({ color }) {
+  return /* @__PURE__ */ React.createElement("svg", { width: "22", height: "26", viewBox: "0 0 22 26", style: { position: "absolute", top: -3, right: 16, zIndex: 2 } }, /* @__PURE__ */ React.createElement(
+    "path",
+    {
+      d: "M11 0 C11 0 4 8 4 13 C4 18 7.5 20.5 11 20.5 C14.5 20.5 18 18 18 13 C18 8 11 0 11 0 Z",
+      fill: color,
+      opacity: "0.9"
+    }
+  ), /* @__PURE__ */ React.createElement("ellipse", { cx: "9", cy: "15", rx: "1.6", ry: "2.2", fill: "#ffffff", opacity: "0.25" }));
+}
 function Card({ children, style, accent }) {
   return /* @__PURE__ */ React.createElement("div", { style: {
+    position: "relative",
     background: COLORS.panel,
     border: `1px solid ${COLORS.panelBorder}`,
     borderTop: accent ? `2.5px solid ${accent}` : `1px solid ${COLORS.panelBorder}`,
     borderRadius: 14,
     padding: 18,
+    overflow: "visible",
     ...style
-  } }, children);
+  } }, accent && /* @__PURE__ */ React.createElement(PaintDrip, { color: accent }), children);
 }
 function Field({ label, children }) {
   return /* @__PURE__ */ React.createElement("label", { style: { display: "flex", flexDirection: "column", gap: 6, fontSize: 13, color: COLORS.textDim } }, label, children);
@@ -263,7 +367,9 @@ const TABS = [
   { id: "income", label: "\u062F\u0631\u0622\u0645\u062F", accent: COLORS.teal },
   { id: "debts", label: "\u0628\u062F\u0647\u06CC \u0648 \u0627\u0642\u0633\u0627\u0637", accent: COLORS.gold },
   { id: "expenses", label: "\u062E\u0631\u062C \u0631\u0648\u0632\u0627\u0646\u0647", accent: COLORS.coral },
-  { id: "goals", label: "\u0627\u0647\u062F\u0627\u0641", accent: COLORS.violet }
+  { id: "projects", label: "\u067E\u0631\u0648\u0698\u0647\u200C\u0647\u0627", accent: COLORS.orange },
+  { id: "goals", label: "\u0627\u0647\u062F\u0627\u0641", accent: COLORS.violet },
+  { id: "reports", label: "\u06AF\u0632\u0627\u0631\u0634", accent: COLORS.emerald }
 ];
 function App() {
   var _a;
@@ -273,13 +379,17 @@ function App() {
   const [debts, setDebts] = useState([]);
   const [expenses, setExpenses] = useState([]);
   const [goals, setGoals] = useState([]);
+  const [projects, setProjects] = useState([]);
+  const [settings, setSettings] = useState({ weeklyCeiling: "" });
   useEffect(() => {
     (async () => {
       await Promise.all([
         loadList("income", setIncome),
         loadList("debts", setDebts),
         loadList("expenses", setExpenses),
-        loadList("goals", setGoals)
+        loadList("goals", setGoals),
+        loadList("projects", setProjects),
+        loadList("settings", setSettings)
       ]);
       setReady(true);
     })();
@@ -296,6 +406,12 @@ function App() {
   useEffect(() => {
     if (ready) saveList("goals", goals);
   }, [goals, ready]);
+  useEffect(() => {
+    if (ready) saveList("projects", projects);
+  }, [projects, ready]);
+  useEffect(() => {
+    if (ready) saveList("settings", settings);
+  }, [settings, ready]);
   const totalIncome = income.reduce((s, i) => s + Number(i.amount || 0), 0);
   const totalExpenses = expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
   const totalInstallmentsDue = debts.reduce((s, d) => s + Number(d.installment || 0), 0);
@@ -303,13 +419,14 @@ function App() {
   const netFree = totalIncome - totalExpenses - totalInstallmentsDue;
   const activeAccent = ((_a = TABS.find((t) => t.id === tab)) == null ? void 0 : _a.accent) || COLORS.sky;
   return /* @__PURE__ */ React.createElement("div", { dir: "rtl", style: {
+    position: "relative",
     fontFamily: "'Vazirmatn', sans-serif",
     background: `radial-gradient(1100px 550px at 20% -10%, ${COLORS.bgGlow} 0%, ${COLORS.bg} 55%)`,
     color: COLORS.text,
     minHeight: 600,
-    padding: "22px 16px 30px",
-    boxSizing: "border-box"
-  } }, /* @__PURE__ */ React.createElement("style", null, FONT_LINK), /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 18 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "baseline", gap: 10 } }, /* @__PURE__ */ React.createElement("h1", { style: { margin: 0, fontSize: 25, fontWeight: 800, letterSpacing: "-0.02em" } }, "\u062F\u064E\u0633\u062A\u0627\u0646"), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12.5, color: COLORS.textFaint } }, "\u062F\u0641\u062A\u0631 \u0634\u062E\u0635\u06CC \u067E\u0648\u0644 \u0648 \u067E\u06CC\u0634\u0631\u0641\u062A")), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 10, maxWidth: 220 } }, /* @__PURE__ */ React.createElement(SwatchRow, null))), /* @__PURE__ */ React.createElement("div", { style: {
+    boxSizing: "border-box",
+    overflow: "hidden"
+  } }, /* @__PURE__ */ React.createElement("style", null, FONT_LINK), /* @__PURE__ */ React.createElement(BackgroundBlobs, null), /* @__PURE__ */ React.createElement(GrainOverlay, null), /* @__PURE__ */ React.createElement("div", { style: { position: "relative", zIndex: 2, padding: "22px 16px 30px" } }, /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 18 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "baseline", gap: 10 } }, /* @__PURE__ */ React.createElement("h1", { style: { margin: 0, fontSize: 25, fontWeight: 800, letterSpacing: "-0.02em" } }, "\u062F\u064E\u0633\u062A\u0627\u0646"), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12.5, color: COLORS.textFaint } }, "\u062F\u0641\u062A\u0631 \u0634\u062E\u0635\u06CC \u067E\u0648\u0644 \u0648 \u067E\u06CC\u0634\u0631\u0641\u062A")), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 10, maxWidth: 220 } }, /* @__PURE__ */ React.createElement(SwatchRow, null))), /* @__PURE__ */ React.createElement("div", { style: {
     display: "flex",
     gap: 6,
     overflowX: "auto",
@@ -347,12 +464,55 @@ function App() {
       totalDebtRemaining,
       netFree,
       goals,
-      debts
+      debts,
+      income,
+      expenses,
+      settings
     }
-  ), tab === "income" && /* @__PURE__ */ React.createElement(IncomeTab, { income, setIncome, totalIncome }), tab === "debts" && /* @__PURE__ */ React.createElement(DebtsTab, { debts, setDebts }), tab === "expenses" && /* @__PURE__ */ React.createElement(ExpensesTab, { expenses, setExpenses }), tab === "goals" && /* @__PURE__ */ React.createElement(GoalsTab, { goals, setGoals })));
+  ), tab === "income" && /* @__PURE__ */ React.createElement(IncomeTab, { income, setIncome, totalIncome }), tab === "debts" && /* @__PURE__ */ React.createElement(DebtsTab, { debts, setDebts }), tab === "expenses" && /* @__PURE__ */ React.createElement(ExpensesTab, { expenses, setExpenses, settings, setSettings }), tab === "projects" && /* @__PURE__ */ React.createElement(ProjectsTab, { projects, setProjects }), tab === "goals" && /* @__PURE__ */ React.createElement(GoalsTab, { goals, setGoals }), tab === "reports" && /* @__PURE__ */ React.createElement(
+    ReportsTab,
+    {
+      income,
+      expenses,
+      debts,
+      goals,
+      projects,
+      settings,
+      setIncome,
+      setExpenses,
+      setDebts,
+      setGoals,
+      setProjects,
+      setSettings
+    }
+  ))));
 }
-function HomeTab({ totalIncome, totalExpenses, totalInstallmentsDue, totalDebtRemaining, netFree, goals, debts }) {
-  return /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 20 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 12, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(StatCard, { label: "\u062C\u0645\u0639 \u062F\u0631\u0622\u0645\u062F \u062B\u0628\u062A\u200C\u0634\u062F\u0647", value: fmt(totalIncome), color: COLORS.teal, sub: "\u062A\u0648\u0645\u0627\u0646" }), /* @__PURE__ */ React.createElement(StatCard, { label: "\u062C\u0645\u0639 \u062E\u0631\u062C\u200C\u0647\u0627", value: fmt(totalExpenses), color: COLORS.coral, sub: "\u062A\u0648\u0645\u0627\u0646" }), /* @__PURE__ */ React.createElement(StatCard, { label: "\u062C\u0645\u0639 \u0627\u0642\u0633\u0627\u0637 \u0645\u0627\u0647\u0627\u0646\u0647", value: fmt(totalInstallmentsDue), color: COLORS.gold, sub: "\u062A\u0648\u0645\u0627\u0646" }), /* @__PURE__ */ React.createElement(
+function HomeTab({ totalIncome, totalExpenses, totalInstallmentsDue, totalDebtRemaining, netFree, goals, debts, income, expenses, settings }) {
+  const streak = computeStreak(income, expenses);
+  const paidOffDebts = debts.filter((d) => Number(d.total || 0) > 0 && Number(d.paid || 0) >= Number(d.total || 0));
+  const completedGoals = goals.filter((g) => Number(g.progress || 0) >= 100);
+  const soonDebts = debts.map((d) => ({ ...d, remainingDays: daysUntil(d.dueDate) })).filter((d) => d.dueDate && d.remainingDays !== null && d.remainingDays <= 5);
+  const weekStart = /* @__PURE__ */ new Date();
+  weekStart.setDate(weekStart.getDate() - 6);
+  const weekStartIso = weekStart.toISOString().slice(0, 10);
+  const weekExpenseTotal = expenses.filter((e) => e.date >= weekStartIso).reduce((s, e) => s + Number(e.amount || 0), 0);
+  const ceiling = Number((settings == null ? void 0 : settings.weeklyCeiling) || 0);
+  const overCeiling = ceiling > 0 && weekExpenseTotal > ceiling;
+  return /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 20 } }, (soonDebts.length > 0 || overCeiling) && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 8 } }, soonDebts.map((d) => /* @__PURE__ */ React.createElement("div", { key: d.id, style: {
+    background: `${COLORS.gold}18`,
+    border: `1px solid ${COLORS.gold}55`,
+    borderRadius: 10,
+    padding: "10px 14px",
+    fontSize: 13,
+    color: COLORS.gold
+  } }, "\u23F0 \u0642\u0633\u0637 \xAB", d.name, "\xBB ", d.remainingDays < 0 ? `${Math.abs(d.remainingDays)} \u0631\u0648\u0632 \u0639\u0642\u0628 \u0627\u0641\u062A\u0627\u062F\u0647` : d.remainingDays === 0 ? "\u0627\u0645\u0631\u0648\u0632 \u0633\u0631\u0631\u0633\u06CC\u062F\u0647" : `${d.remainingDays} \u0631\u0648\u0632 \u062F\u06CC\u06AF\u0647 \u0633\u0631\u0631\u0633\u06CC\u062F\u0647`)), overCeiling && /* @__PURE__ */ React.createElement("div", { style: {
+    background: `${COLORS.coral}18`,
+    border: `1px solid ${COLORS.coral}55`,
+    borderRadius: 10,
+    padding: "10px 14px",
+    fontSize: 13,
+    color: COLORS.coral
+  } }, "\u26A0\uFE0F \u062E\u0631\u062C \u0627\u06CC\u0646 \u0647\u0641\u062A\u0647 (", fmt(weekExpenseTotal), ") \u0627\u0632 \u0633\u0642\u0641\u06CC \u06A9\u0647 \u062A\u0639\u06CC\u06CC\u0646 \u06A9\u0631\u062F\u06CC (", fmt(ceiling), ") \u0628\u06CC\u0634\u062A\u0631 \u0634\u062F\u0647")), (streak > 0 || paidOffDebts.length > 0 || completedGoals.length > 0) && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" } }, streak > 0 && /* @__PURE__ */ React.createElement(Badge, { icon: "\u{1F525}", text: `${toPersianDigits(streak)} \u0631\u0648\u0632 \u067E\u0634\u062A\u200C\u0633\u0631\u0647\u0645 \u062B\u0628\u062A`, color: COLORS.orange }), paidOffDebts.length > 0 && /* @__PURE__ */ React.createElement(Badge, { icon: "\u{1F3C6}", text: `${toPersianDigits(paidOffDebts.length)} \u0628\u062F\u0647\u06CC \u062A\u0633\u0648\u06CC\u0647\u200C\u0634\u062F\u0647`, color: COLORS.gold }), completedGoals.length > 0 && /* @__PURE__ */ React.createElement(Badge, { icon: "\u{1F3AF}", text: `${toPersianDigits(completedGoals.length)} \u0647\u062F\u0641 \u06A9\u0627\u0645\u0644\u200C\u0634\u062F\u0647`, color: COLORS.violet })), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 12, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(StatCard, { label: "\u062C\u0645\u0639 \u062F\u0631\u0622\u0645\u062F \u062B\u0628\u062A\u200C\u0634\u062F\u0647", value: fmt(totalIncome), color: COLORS.teal, sub: "\u062A\u0648\u0645\u0627\u0646" }), /* @__PURE__ */ React.createElement(StatCard, { label: "\u062C\u0645\u0639 \u062E\u0631\u062C\u200C\u0647\u0627", value: fmt(totalExpenses), color: COLORS.coral, sub: "\u062A\u0648\u0645\u0627\u0646" }), /* @__PURE__ */ React.createElement(StatCard, { label: "\u062C\u0645\u0639 \u0627\u0642\u0633\u0627\u0637 \u0645\u0627\u0647\u0627\u0646\u0647", value: fmt(totalInstallmentsDue), color: COLORS.gold, sub: "\u062A\u0648\u0645\u0627\u0646" }), /* @__PURE__ */ React.createElement(
     StatCard,
     {
       label: "\u0628\u0627\u0642\u06CC\u200C\u0645\u0627\u0646\u062F\u0647 \u0648\u0627\u0642\u0639\u06CC",
@@ -384,15 +544,15 @@ function IncomeTab({ income, setIncome, totalIncome }) {
   } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13.5 } }, i.source || "\u0628\u062F\u0648\u0646 \u0639\u0646\u0648\u0627\u0646"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: COLORS.textFaint } }, i.period, " \xB7 ", formatJalali(i.date))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 10 } }, /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'JetBrains Mono', monospace", color: COLORS.teal, fontWeight: 600 } }, fmt(i.amount)), /* @__PURE__ */ React.createElement(Button, { variant: "danger", onClick: () => remove(i.id) }, "\u062D\u0630\u0641")))))));
 }
 function DebtsTab({ debts, setDebts }) {
-  const [form, setForm] = useState({ name: "", total: "", paid: "", installment: "" });
+  const [form, setForm] = useState({ name: "", total: "", paid: "", installment: "", dueDate: "" });
   const add = () => {
     if (!form.name || !form.total) return;
     setDebts([{ id: uid(), ...form }, ...debts]);
-    setForm({ name: "", total: "", paid: "", installment: "" });
+    setForm({ name: "", total: "", paid: "", installment: "", dueDate: "" });
   };
   const remove = (id) => setDebts(debts.filter((d) => d.id !== id));
   const updatePaid = (id, val) => setDebts(debts.map((d) => d.id === id ? { ...d, paid: val } : d));
-  return /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 16 } }, /* @__PURE__ */ React.createElement(Card, { accent: COLORS.gold }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 14, fontWeight: 700, marginBottom: 12 } }, "\u062B\u0628\u062A \u0628\u062F\u0647\u06CC \u06CC\u0627 \u0648\u0627\u0645 \u062C\u062F\u06CC\u062F"), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 } }, /* @__PURE__ */ React.createElement(Field, { label: "\u0646\u0627\u0645 \u0628\u062F\u0647\u06CC (\u0645\u062B\u0644\u0627\u064B \u0648\u0627\u0645 \u0628\u0627\u0646\u06A9 / \u0628\u062F\u0647\u06CC \u0628\u0647 \u0641\u0644\u0627\u0646\u06CC)" }, /* @__PURE__ */ React.createElement("input", { style: inputStyle, value: form.name, onChange: (e) => setForm({ ...form, name: e.target.value }) })), /* @__PURE__ */ React.createElement(Field, { label: "\u0645\u0628\u0644\u063A \u06A9\u0644 (\u062A\u0648\u0645\u0627\u0646)" }, /* @__PURE__ */ React.createElement(AmountInput, { value: form.total, onChange: (v) => setForm({ ...form, total: v }) })), /* @__PURE__ */ React.createElement(Field, { label: "\u067E\u0631\u062F\u0627\u062E\u062A\u200C\u0634\u062F\u0647 \u062A\u0627 \u0627\u0644\u0627\u0646 (\u062A\u0648\u0645\u0627\u0646)" }, /* @__PURE__ */ React.createElement(AmountInput, { value: form.paid, onChange: (v) => setForm({ ...form, paid: v }) })), /* @__PURE__ */ React.createElement(Field, { label: "\u0642\u0633\u0637 \u0645\u0627\u0647\u0627\u0646\u0647 (\u062A\u0648\u0645\u0627\u0646)" }, /* @__PURE__ */ React.createElement(AmountInput, { value: form.installment, onChange: (v) => setForm({ ...form, installment: v }) }))), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 14 } }, /* @__PURE__ */ React.createElement(Button, { onClick: add, accent: COLORS.gold }, "+ \u0627\u0641\u0632\u0648\u062F\u0646 \u0628\u062F\u0647\u06CC"))), /* @__PURE__ */ React.createElement(Card, null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 14, fontWeight: 700, marginBottom: 10 } }, "\u0644\u06CC\u0633\u062A \u0628\u062F\u0647\u06CC\u200C\u0647\u0627"), debts.length === 0 ? /* @__PURE__ */ React.createElement(EmptyState, { text: "\u0647\u0646\u0648\u0632 \u0628\u062F\u0647\u06CC\u200C\u0627\u06CC \u062B\u0628\u062A \u0646\u06A9\u0631\u062F\u0647\u200C\u0627\u06CC.", color: COLORS.gold }) : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 14 } }, debts.map((d) => {
+  return /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 16 } }, /* @__PURE__ */ React.createElement(Card, { accent: COLORS.gold }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 14, fontWeight: 700, marginBottom: 12 } }, "\u062B\u0628\u062A \u0628\u062F\u0647\u06CC \u06CC\u0627 \u0648\u0627\u0645 \u062C\u062F\u06CC\u062F"), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 } }, /* @__PURE__ */ React.createElement(Field, { label: "\u0646\u0627\u0645 \u0628\u062F\u0647\u06CC (\u0645\u062B\u0644\u0627\u064B \u0648\u0627\u0645 \u0628\u0627\u0646\u06A9 / \u0628\u062F\u0647\u06CC \u0628\u0647 \u0641\u0644\u0627\u0646\u06CC)" }, /* @__PURE__ */ React.createElement("input", { style: inputStyle, value: form.name, onChange: (e) => setForm({ ...form, name: e.target.value }) })), /* @__PURE__ */ React.createElement(Field, { label: "\u0645\u0628\u0644\u063A \u06A9\u0644 (\u062A\u0648\u0645\u0627\u0646)" }, /* @__PURE__ */ React.createElement(AmountInput, { value: form.total, onChange: (v) => setForm({ ...form, total: v }) })), /* @__PURE__ */ React.createElement(Field, { label: "\u067E\u0631\u062F\u0627\u062E\u062A\u200C\u0634\u062F\u0647 \u062A\u0627 \u0627\u0644\u0627\u0646 (\u062A\u0648\u0645\u0627\u0646)" }, /* @__PURE__ */ React.createElement(AmountInput, { value: form.paid, onChange: (v) => setForm({ ...form, paid: v }) })), /* @__PURE__ */ React.createElement(Field, { label: "\u0642\u0633\u0637 \u0645\u0627\u0647\u0627\u0646\u0647 (\u062A\u0648\u0645\u0627\u0646)" }, /* @__PURE__ */ React.createElement(AmountInput, { value: form.installment, onChange: (v) => setForm({ ...form, installment: v }) })), /* @__PURE__ */ React.createElement(Field, { label: "\u0633\u0631\u0631\u0633\u06CC\u062F \u0642\u0633\u0637 \u0628\u0639\u062F\u06CC (\u0627\u062E\u062A\u06CC\u0627\u0631\u06CC)" }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, alignItems: "center" } }, /* @__PURE__ */ React.createElement("div", { style: { flex: 1 } }, /* @__PURE__ */ React.createElement(JalaliDateInput, { value: form.dueDate || todayISO(), onChange: (v) => setForm({ ...form, dueDate: v }) })), form.dueDate && /* @__PURE__ */ React.createElement(Button, { variant: "ghost", onClick: () => setForm({ ...form, dueDate: "" }), style: { padding: "6px 10px", fontSize: 11.5 } }, "\u067E\u0627\u06A9 \u06A9\u0646")))), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 14 } }, /* @__PURE__ */ React.createElement(Button, { onClick: add, accent: COLORS.gold }, "+ \u0627\u0641\u0632\u0648\u062F\u0646 \u0628\u062F\u0647\u06CC"))), /* @__PURE__ */ React.createElement(Card, null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 14, fontWeight: 700, marginBottom: 10 } }, "\u0644\u06CC\u0633\u062A \u0628\u062F\u0647\u06CC\u200C\u0647\u0627"), debts.length === 0 ? /* @__PURE__ */ React.createElement(EmptyState, { text: "\u0647\u0646\u0648\u0632 \u0628\u062F\u0647\u06CC\u200C\u0627\u06CC \u062B\u0628\u062A \u0646\u06A9\u0631\u062F\u0647\u200C\u0627\u06CC.", color: COLORS.gold }) : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 14 } }, debts.map((d) => {
     const remaining = Math.max(0, Number(d.total || 0) - Number(d.paid || 0));
     const pct = d.total ? Number(d.paid || 0) / Number(d.total) * 100 : 0;
     return /* @__PURE__ */ React.createElement("div", { key: d.id, style: {
@@ -400,12 +560,17 @@ function DebtsTab({ debts, setDebts }) {
       border: `1px solid ${COLORS.panelBorder}`,
       borderRadius: 10,
       padding: 14
-    } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", marginBottom: 8 } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 600 } }, d.name), /* @__PURE__ */ React.createElement(Button, { variant: "danger", onClick: () => remove(d.id) }, "\u062D\u0630\u0641")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 16, flexWrap: "wrap", fontSize: 12.5, color: COLORS.textDim, marginBottom: 8 } }, /* @__PURE__ */ React.createElement("span", null, "\u06A9\u0644: ", /* @__PURE__ */ React.createElement("b", { style: { fontFamily: "'JetBrains Mono', monospace", color: COLORS.text } }, fmt(d.total))), /* @__PURE__ */ React.createElement("span", null, "\u0645\u0627\u0646\u062F\u0647: ", /* @__PURE__ */ React.createElement("b", { style: { fontFamily: "'JetBrains Mono', monospace", color: COLORS.coral } }, fmt(remaining))), /* @__PURE__ */ React.createElement("span", null, "\u0642\u0633\u0637 \u0645\u0627\u0647\u0627\u0646\u0647: ", /* @__PURE__ */ React.createElement("b", { style: { fontFamily: "'JetBrains Mono', monospace", color: COLORS.gold } }, fmt(d.installment)))), /* @__PURE__ */ React.createElement(PaintProgress, { pct, color: COLORS.gold }), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 10, display: "flex", alignItems: "center", gap: 8 } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: COLORS.textFaint } }, "\u0628\u0631\u0648\u0632\u0631\u0633\u0627\u0646\u06CC \u067E\u0631\u062F\u0627\u062E\u062A\u200C\u0634\u062F\u0647:"), /* @__PURE__ */ React.createElement("div", { style: { width: 150 } }, /* @__PURE__ */ React.createElement(AmountInput, { value: d.paid, onChange: (v) => updatePaid(d.id, v) }))));
+    } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", marginBottom: 8 } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 600 } }, d.name), /* @__PURE__ */ React.createElement(Button, { variant: "danger", onClick: () => remove(d.id) }, "\u062D\u0630\u0641")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 16, flexWrap: "wrap", fontSize: 12.5, color: COLORS.textDim, marginBottom: 8 } }, /* @__PURE__ */ React.createElement("span", null, "\u06A9\u0644: ", /* @__PURE__ */ React.createElement("b", { style: { fontFamily: "'JetBrains Mono', monospace", color: COLORS.text } }, fmt(d.total))), /* @__PURE__ */ React.createElement("span", null, "\u0645\u0627\u0646\u062F\u0647: ", /* @__PURE__ */ React.createElement("b", { style: { fontFamily: "'JetBrains Mono', monospace", color: COLORS.coral } }, fmt(remaining))), /* @__PURE__ */ React.createElement("span", null, "\u0642\u0633\u0637 \u0645\u0627\u0647\u0627\u0646\u0647: ", /* @__PURE__ */ React.createElement("b", { style: { fontFamily: "'JetBrains Mono', monospace", color: COLORS.gold } }, fmt(d.installment)))), /* @__PURE__ */ React.createElement(PaintProgress, { pct, color: COLORS.gold }), d.dueDate && (() => {
+      const dd = daysUntil(d.dueDate);
+      const overdue = dd < 0;
+      return /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, marginTop: 6, color: overdue ? COLORS.coral : COLORS.textFaint } }, "\u0633\u0631\u0631\u0633\u06CC\u062F \u0628\u0639\u062F\u06CC: ", formatJalali(d.dueDate), " ", overdue ? `(${toPersianDigits(Math.abs(dd))} \u0631\u0648\u0632 \u0639\u0642\u0628 \u0627\u0641\u062A\u0627\u062F\u0647)` : dd === 0 ? "(\u0627\u0645\u0631\u0648\u0632)" : `(${toPersianDigits(dd)} \u0631\u0648\u0632 \u0645\u0627\u0646\u062F\u0647)`);
+    })(), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 10, display: "flex", alignItems: "center", gap: 8 } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: COLORS.textFaint } }, "\u0628\u0631\u0648\u0632\u0631\u0633\u0627\u0646\u06CC \u067E\u0631\u062F\u0627\u062E\u062A\u200C\u0634\u062F\u0647:"), /* @__PURE__ */ React.createElement("div", { style: { width: 150 } }, /* @__PURE__ */ React.createElement(AmountInput, { value: d.paid, onChange: (v) => updatePaid(d.id, v) }))));
   }))));
 }
 const CATEGORIES = ["\u062E\u0648\u0631\u0627\u06A9\u06CC", "\u062A\u0627\u06A9\u0633\u06CC", "\u0633\u06CC\u06AF\u0627\u0631", "\u062E\u0631\u06CC\u062F \u0631\u0648\u0632\u0645\u0631\u0647", "\u06A9\u0627\u0631\u06AF\u0627\u0647/\u0627\u0628\u0632\u0627\u0631", "\u0645\u062A\u0641\u0631\u0642\u0647"];
-function ExpensesTab({ expenses, setExpenses }) {
+function ExpensesTab({ expenses, setExpenses, settings, setSettings }) {
   const [form, setForm] = useState({ title: "", amount: "", category: CATEGORIES[0], method: "\u0646\u0642\u062F", date: todayISO() });
+  const [ceilingInput, setCeilingInput] = useState((settings == null ? void 0 : settings.weeklyCeiling) || "");
   const add = () => {
     if (!form.amount) return;
     setExpenses([{ id: uid(), ...form }, ...expenses]);
@@ -414,7 +579,12 @@ function ExpensesTab({ expenses, setExpenses }) {
   const remove = (id) => setExpenses(expenses.filter((e) => e.id !== id));
   const todayTotal = expenses.filter((e) => e.date === todayISO()).reduce((s, e) => s + Number(e.amount || 0), 0);
   const total = expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
-  return /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 16 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 12, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(StatCard, { label: "\u062E\u0631\u062C \u0627\u0645\u0631\u0648\u0632", value: fmt(todayTotal), color: COLORS.coral, sub: "\u062A\u0648\u0645\u0627\u0646" }), /* @__PURE__ */ React.createElement(StatCard, { label: "\u062C\u0645\u0639 \u06A9\u0644 \u062E\u0631\u062C\u200C\u0647\u0627", value: fmt(total), color: COLORS.textDim, sub: "\u062A\u0648\u0645\u0627\u0646" })), /* @__PURE__ */ React.createElement(Card, { accent: COLORS.coral }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 14, fontWeight: 700, marginBottom: 12 } }, "\u062B\u0628\u062A \u062E\u0631\u062C \u062C\u062F\u06CC\u062F"), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 } }, /* @__PURE__ */ React.createElement(Field, { label: "\u0639\u0646\u0648\u0627\u0646 (\u0645\u062B\u0644\u0627\u064B \u0628\u0633\u062A\u0646\u06CC\u060C \u062A\u0627\u06A9\u0633\u06CC\u2026)" }, /* @__PURE__ */ React.createElement("input", { style: inputStyle, value: form.title, onChange: (e) => setForm({ ...form, title: e.target.value }) })), /* @__PURE__ */ React.createElement(Field, { label: "\u0645\u0628\u0644\u063A (\u062A\u0648\u0645\u0627\u0646)" }, /* @__PURE__ */ React.createElement(AmountInput, { value: form.amount, onChange: (v) => setForm({ ...form, amount: v }) })), /* @__PURE__ */ React.createElement(Field, { label: "\u062F\u0633\u062A\u0647" }, /* @__PURE__ */ React.createElement("select", { style: inputStyle, value: form.category, onChange: (e) => setForm({ ...form, category: e.target.value }) }, CATEGORIES.map((c) => /* @__PURE__ */ React.createElement("option", { key: c }, c)))), /* @__PURE__ */ React.createElement(Field, { label: "\u0631\u0648\u0634 \u067E\u0631\u062F\u0627\u062E\u062A" }, /* @__PURE__ */ React.createElement("select", { style: inputStyle, value: form.method, onChange: (e) => setForm({ ...form, method: e.target.value }) }, /* @__PURE__ */ React.createElement("option", null, "\u0646\u0642\u062F"), /* @__PURE__ */ React.createElement("option", null, "\u06A9\u0627\u0631\u062A"))), /* @__PURE__ */ React.createElement(Field, { label: "\u062A\u0627\u0631\u06CC\u062E" }, /* @__PURE__ */ React.createElement(JalaliDateInput, { value: form.date, onChange: (v) => setForm({ ...form, date: v }) }))), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 14 } }, /* @__PURE__ */ React.createElement(Button, { onClick: add, accent: COLORS.coral }, "+ \u0627\u0641\u0632\u0648\u062F\u0646 \u062E\u0631\u062C"))), /* @__PURE__ */ React.createElement(Card, null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 14, fontWeight: 700, marginBottom: 10 } }, "\u0644\u06CC\u0633\u062A \u062E\u0631\u062C\u200C\u0647\u0627"), expenses.length === 0 ? /* @__PURE__ */ React.createElement(EmptyState, { text: "\u0647\u0646\u0648\u0632 \u062E\u0631\u062C\u06CC \u062B\u0628\u062A \u0646\u06A9\u0631\u062F\u0647\u200C\u0627\u06CC.", color: COLORS.coral }) : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 8 } }, expenses.map((e) => /* @__PURE__ */ React.createElement("div", { key: e.id, style: {
+  const weekStart = /* @__PURE__ */ new Date();
+  weekStart.setDate(weekStart.getDate() - 6);
+  const weekStartIso = weekStart.toISOString().slice(0, 10);
+  const weekTotal = expenses.filter((e) => e.date >= weekStartIso).reduce((s, e) => s + Number(e.amount || 0), 0);
+  const ceiling = Number((settings == null ? void 0 : settings.weeklyCeiling) || 0);
+  return /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 16 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 12, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(StatCard, { label: "\u062E\u0631\u062C \u0627\u0645\u0631\u0648\u0632", value: fmt(todayTotal), color: COLORS.coral, sub: "\u062A\u0648\u0645\u0627\u0646" }), /* @__PURE__ */ React.createElement(StatCard, { label: "\u062C\u0645\u0639 \u06A9\u0644 \u062E\u0631\u062C\u200C\u0647\u0627", value: fmt(total), color: COLORS.textDim, sub: "\u062A\u0648\u0645\u0627\u0646" })), /* @__PURE__ */ React.createElement(Card, null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 14, fontWeight: 700, marginBottom: 4 } }, "\u0633\u0642\u0641 \u062E\u0631\u062C \u0647\u0641\u062A\u06AF\u06CC"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: COLORS.textFaint, marginBottom: 10 } }, "\u0627\u06AF\u0647 \u06CC\u06A9 \u0639\u062F\u062F \u0628\u0630\u0627\u0631\u06CC\u060C \u0648\u0642\u062A\u06CC \u062E\u0631\u062C \u06F7 \u0631\u0648\u0632 \u0627\u062E\u06CC\u0631\u062A \u0627\u0632\u0634 \u0631\u062F \u0628\u0634\u0647 \u062A\u0648\u06CC \u0635\u0641\u062D\u0647\u200C\u06CC \u062E\u0627\u0646\u0647 \u0628\u0647\u062A \u0647\u0634\u062F\u0627\u0631 \u0645\u06CC\u200C\u062F\u06CC\u0645."), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, alignItems: "flex-end" } }, /* @__PURE__ */ React.createElement("div", { style: { flex: 1 } }, /* @__PURE__ */ React.createElement(AmountInput, { value: ceilingInput, onChange: setCeilingInput, placeholder: "\u0645\u062B\u0644\u0627\u064B 2000000" })), /* @__PURE__ */ React.createElement(Button, { variant: "ghost", onClick: () => setSettings({ ...settings, weeklyCeiling: ceilingInput }) }, "\u0630\u062E\u06CC\u0631\u0647")), ceiling > 0 && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 10 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 4, color: COLORS.textDim } }, /* @__PURE__ */ React.createElement("span", null, "\u062E\u0631\u062C \u06F7 \u0631\u0648\u0632 \u0627\u062E\u06CC\u0631"), /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'JetBrains Mono', monospace" } }, fmt(weekTotal), " / ", fmt(ceiling))), /* @__PURE__ */ React.createElement(PaintProgress, { pct: weekTotal / ceiling * 100, color: weekTotal > ceiling ? COLORS.coral : COLORS.emerald }))), /* @__PURE__ */ React.createElement(Card, { accent: COLORS.coral }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 14, fontWeight: 700, marginBottom: 12 } }, "\u062B\u0628\u062A \u062E\u0631\u062C \u062C\u062F\u06CC\u062F"), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 } }, /* @__PURE__ */ React.createElement(Field, { label: "\u0639\u0646\u0648\u0627\u0646 (\u0645\u062B\u0644\u0627\u064B \u0628\u0633\u062A\u0646\u06CC\u060C \u062A\u0627\u06A9\u0633\u06CC\u2026)" }, /* @__PURE__ */ React.createElement("input", { style: inputStyle, value: form.title, onChange: (e) => setForm({ ...form, title: e.target.value }) })), /* @__PURE__ */ React.createElement(Field, { label: "\u0645\u0628\u0644\u063A (\u062A\u0648\u0645\u0627\u0646)" }, /* @__PURE__ */ React.createElement(AmountInput, { value: form.amount, onChange: (v) => setForm({ ...form, amount: v }) })), /* @__PURE__ */ React.createElement(Field, { label: "\u062F\u0633\u062A\u0647" }, /* @__PURE__ */ React.createElement("select", { style: inputStyle, value: form.category, onChange: (e) => setForm({ ...form, category: e.target.value }) }, CATEGORIES.map((c) => /* @__PURE__ */ React.createElement("option", { key: c }, c)))), /* @__PURE__ */ React.createElement(Field, { label: "\u0631\u0648\u0634 \u067E\u0631\u062F\u0627\u062E\u062A" }, /* @__PURE__ */ React.createElement("select", { style: inputStyle, value: form.method, onChange: (e) => setForm({ ...form, method: e.target.value }) }, /* @__PURE__ */ React.createElement("option", null, "\u0646\u0642\u062F"), /* @__PURE__ */ React.createElement("option", null, "\u06A9\u0627\u0631\u062A"))), /* @__PURE__ */ React.createElement(Field, { label: "\u062A\u0627\u0631\u06CC\u062E" }, /* @__PURE__ */ React.createElement(JalaliDateInput, { value: form.date, onChange: (v) => setForm({ ...form, date: v }) }))), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 14 } }, /* @__PURE__ */ React.createElement(Button, { onClick: add, accent: COLORS.coral }, "+ \u0627\u0641\u0632\u0648\u062F\u0646 \u062E\u0631\u062C"))), /* @__PURE__ */ React.createElement(Card, null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 14, fontWeight: 700, marginBottom: 10 } }, "\u0644\u06CC\u0633\u062A \u062E\u0631\u062C\u200C\u0647\u0627"), expenses.length === 0 ? /* @__PURE__ */ React.createElement(EmptyState, { text: "\u0647\u0646\u0648\u0632 \u062E\u0631\u062C\u06CC \u062B\u0628\u062A \u0646\u06A9\u0631\u062F\u0647\u200C\u0627\u06CC.", color: COLORS.coral }) : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 8 } }, expenses.map((e) => /* @__PURE__ */ React.createElement("div", { key: e.id, style: {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
@@ -449,6 +619,114 @@ function GoalsTab({ goals, setGoals }) {
       style: { flex: 1, accentColor: COLORS.violet }
     }
   ), /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'JetBrains Mono', monospace", fontSize: 13, width: 40, textAlign: "left" } }, g.progress, "\u066A")))))));
+}
+function ProjectsTab({ projects, setProjects }) {
+  const blankForm = { title: "", rows: [{ length: "", width: "" }], deduction: "", rate: "", materials: "", date: todayISO() };
+  const [form, setForm] = useState(blankForm);
+  const updateRow = (i, key, val) => {
+    const rows = form.rows.map((r, idx) => idx === i ? { ...r, [key]: val } : r);
+    setForm({ ...form, rows });
+  };
+  const addRow = () => setForm({ ...form, rows: [...form.rows, { length: "", width: "" }] });
+  const removeRow = (i) => setForm({ ...form, rows: form.rows.filter((_, idx) => idx !== i) });
+  const rawArea = form.rows.reduce((s, r) => s + (Number(r.length) || 0) * (Number(r.width) || 0), 0);
+  const area = Math.max(0, rawArea - (Number(form.deduction) || 0));
+  const laborTotal = area * (Number(form.rate) || 0);
+  const profit = laborTotal - (Number(form.materials) || 0);
+  const addProject = () => {
+    if (!form.title) return;
+    setProjects([{ id: uid(), ...form, area, laborTotal, profit }, ...projects]);
+    setForm(blankForm);
+  };
+  const remove = (id) => setProjects(projects.filter((p) => p.id !== id));
+  return /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 16 } }, /* @__PURE__ */ React.createElement(Card, { accent: COLORS.orange }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 14, fontWeight: 700, marginBottom: 12 } }, "\u067E\u0631\u0648\u0698\u0647\u200C\u06CC \u0646\u0642\u0627\u0634\u06CC \u062C\u062F\u06CC\u062F"), /* @__PURE__ */ React.createElement(Field, { label: "\u0646\u0627\u0645 \u067E\u0631\u0648\u0698\u0647 (\u0645\u062B\u0644\u0627\u064B \u0645\u0646\u0632\u0644 \u0622\u0642\u0627\u06CC \u0641\u0644\u0627\u0646\u06CC\u060C \u0648\u0627\u062D\u062F \u06F3)" }, /* @__PURE__ */ React.createElement("input", { style: { ...inputStyle, width: "100%", boxSizing: "border-box" }, value: form.title, onChange: (e) => setForm({ ...form, title: e.target.value }) })), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 12, fontSize: 13, color: COLORS.textDim, fontWeight: 600 } }, "\u0645\u062D\u0627\u0633\u0628\u0647\u200C\u06AF\u0631 \u0645\u062A\u0631\u0627\u0698 \u062F\u06CC\u0648\u0627\u0631"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 8, marginTop: 8 } }, form.rows.map((r, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { display: "flex", gap: 8, alignItems: "center" } }, /* @__PURE__ */ React.createElement(
+    "input",
+    {
+      style: { ...inputStyle, flex: 1 },
+      type: "number",
+      placeholder: "\u0637\u0648\u0644 (\u0645\u062A\u0631)",
+      value: r.length,
+      onChange: (e) => updateRow(i, "length", e.target.value)
+    }
+  ), /* @__PURE__ */ React.createElement("span", { style: { color: COLORS.textFaint } }, "\xD7"), /* @__PURE__ */ React.createElement(
+    "input",
+    {
+      style: { ...inputStyle, flex: 1 },
+      type: "number",
+      placeholder: "\u0639\u0631\u0636/\u0627\u0631\u062A\u0641\u0627\u0639 (\u0645\u062A\u0631)",
+      value: r.width,
+      onChange: (e) => updateRow(i, "width", e.target.value)
+    }
+  ), form.rows.length > 1 && /* @__PURE__ */ React.createElement(Button, { variant: "danger", onClick: () => removeRow(i), style: { padding: "6px 10px", fontSize: 11.5 } }, "\u062D\u0630\u0641"))), /* @__PURE__ */ React.createElement(Button, { variant: "ghost", onClick: addRow, style: { alignSelf: "flex-start" } }, "+ \u0627\u0641\u0632\u0648\u062F\u0646 \u062F\u06CC\u0648\u0627\u0631")), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 14 } }, /* @__PURE__ */ React.createElement(Field, { label: "\u06A9\u0633\u0631 \u062F\u0631 \u0648 \u067E\u0646\u062C\u0631\u0647 (\u0645\u062A\u0631 \u0645\u0631\u0628\u0639)" }, /* @__PURE__ */ React.createElement("input", { style: inputStyle, type: "number", value: form.deduction, onChange: (e) => setForm({ ...form, deduction: e.target.value }) })), /* @__PURE__ */ React.createElement(Field, { label: "\u0646\u0631\u062E \u0647\u0631 \u0645\u062A\u0631 (\u062A\u0648\u0645\u0627\u0646)" }, /* @__PURE__ */ React.createElement(AmountInput, { value: form.rate, onChange: (v) => setForm({ ...form, rate: v }) })), /* @__PURE__ */ React.createElement(Field, { label: "\u0647\u0632\u06CC\u0646\u0647\u200C\u06CC \u0645\u0635\u0627\u0644\u062D (\u062A\u0648\u0645\u0627\u0646)" }, /* @__PURE__ */ React.createElement(AmountInput, { value: form.materials, onChange: (v) => setForm({ ...form, materials: v }) })), /* @__PURE__ */ React.createElement(Field, { label: "\u062A\u0627\u0631\u06CC\u062E" }, /* @__PURE__ */ React.createElement(JalaliDateInput, { value: form.date, onChange: (v) => setForm({ ...form, date: v }) }))), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 14, background: COLORS.panelSoft, border: `1px solid ${COLORS.panelBorder}`, borderRadius: 10, padding: 12, display: "flex", gap: 16, flexWrap: "wrap", fontSize: 12.5 } }, /* @__PURE__ */ React.createElement("span", null, "\u0645\u062A\u0631\u0627\u0698 \u062E\u0627\u0644\u0635: ", /* @__PURE__ */ React.createElement("b", { style: { fontFamily: "'JetBrains Mono', monospace", color: COLORS.text } }, area.toFixed(1), " \u0645\u062A\u0631")), /* @__PURE__ */ React.createElement("span", null, "\u062F\u0633\u062A\u0645\u0632\u062F \u06A9\u0644: ", /* @__PURE__ */ React.createElement("b", { style: { fontFamily: "'JetBrains Mono', monospace", color: COLORS.orange } }, fmt(laborTotal))), /* @__PURE__ */ React.createElement("span", null, "\u0633\u0648\u062F \u062E\u0627\u0644\u0635: ", /* @__PURE__ */ React.createElement("b", { style: { fontFamily: "'JetBrains Mono', monospace", color: profit >= 0 ? COLORS.teal : COLORS.coral } }, fmt(profit)))), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 14 } }, /* @__PURE__ */ React.createElement(Button, { onClick: addProject, accent: COLORS.orange }, "+ \u062B\u0628\u062A \u067E\u0631\u0648\u0698\u0647"))), /* @__PURE__ */ React.createElement(Card, null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 14, fontWeight: 700, marginBottom: 10 } }, "\u067E\u0631\u0648\u0698\u0647\u200C\u0647\u0627\u06CC \u062B\u0628\u062A\u200C\u0634\u062F\u0647"), projects.length === 0 ? /* @__PURE__ */ React.createElement(EmptyState, { text: "\u0647\u0646\u0648\u0632 \u067E\u0631\u0648\u0698\u0647\u200C\u0627\u06CC \u062B\u0628\u062A \u0646\u06A9\u0631\u062F\u0647\u200C\u0627\u06CC.", color: COLORS.orange }) : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 12 } }, projects.map((p) => /* @__PURE__ */ React.createElement("div", { key: p.id, style: {
+    background: COLORS.panelSoft,
+    border: `1px solid ${COLORS.panelBorder}`,
+    borderRadius: 10,
+    padding: 14
+  } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", marginBottom: 6 } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 600 } }, p.title), /* @__PURE__ */ React.createElement(Button, { variant: "danger", onClick: () => remove(p.id) }, "\u062D\u0630\u0641")), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: COLORS.textFaint, marginBottom: 8 } }, formatJalali(p.date)), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 16, flexWrap: "wrap", fontSize: 12.5, color: COLORS.textDim } }, /* @__PURE__ */ React.createElement("span", null, "\u0645\u062A\u0631\u0627\u0698: ", /* @__PURE__ */ React.createElement("b", { style: { fontFamily: "'JetBrains Mono', monospace", color: COLORS.text } }, Number(p.area || 0).toFixed(1), " \u0645\u062A\u0631")), /* @__PURE__ */ React.createElement("span", null, "\u062F\u0633\u062A\u0645\u0632\u062F: ", /* @__PURE__ */ React.createElement("b", { style: { fontFamily: "'JetBrains Mono', monospace", color: COLORS.orange } }, fmt(p.laborTotal))), /* @__PURE__ */ React.createElement("span", null, "\u0633\u0648\u062F: ", /* @__PURE__ */ React.createElement("b", { style: { fontFamily: "'JetBrains Mono', monospace", color: Number(p.profit) >= 0 ? COLORS.teal : COLORS.coral } }, fmt(p.profit)))))))));
+}
+function ReportsTab({ income, expenses, debts, goals, projects, settings, setIncome, setExpenses, setDebts, setGoals, setProjects, setSettings }) {
+  const now = /* @__PURE__ */ new Date();
+  const monthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const monthExpenses = expenses.filter((e) => (e.date || "").startsWith(monthPrefix));
+  const byCategory = {};
+  monthExpenses.forEach((e) => {
+    byCategory[e.category] = (byCategory[e.category] || 0) + Number(e.amount || 0);
+  });
+  const categoryRows = Object.entries(byCategory).sort((a, b) => b[1] - a[1]);
+  const categoryMax = categoryRows.length ? categoryRows[0][1] : 0;
+  const weekLabels = ["\u0627\u06CC\u0646 \u0647\u0641\u062A\u0647", "\u0647\u0641\u062A\u0647 \u0642\u0628\u0644", "\u06F2 \u0647\u0641\u062A\u0647 \u067E\u06CC\u0634", "\u06F3 \u0647\u0641\u062A\u0647 \u067E\u06CC\u0634"];
+  const weeks = weekLabels.map((label, idx) => {
+    const end = /* @__PURE__ */ new Date();
+    end.setDate(end.getDate() - idx * 7);
+    const start = new Date(end);
+    start.setDate(start.getDate() - 6);
+    const endIso = end.toISOString().slice(0, 10);
+    const startIso = start.toISOString().slice(0, 10);
+    const inc = income.filter((i) => i.date >= startIso && i.date <= endIso).reduce((s, i) => s + Number(i.amount || 0), 0);
+    const exp = expenses.filter((e) => e.date >= startIso && e.date <= endIso).reduce((s, e) => s + Number(e.amount || 0), 0);
+    return { label, inc, exp };
+  });
+  const weekMax = Math.max(1, ...weeks.map((w) => Math.max(w.inc, w.exp)));
+  const exportData = () => {
+    const data = { income, expenses, debts, goals, projects, settings, exportedAt: todayISO() };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `dastan-backup-${todayISO()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+  const importInputRef = React.useRef(null);
+  const [importMsg, setImportMsg] = useState("");
+  const handleImportFile = (e) => {
+    var _a;
+    const file = (_a = e.target.files) == null ? void 0 : _a[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        if (Array.isArray(data.income)) setIncome(data.income);
+        if (Array.isArray(data.expenses)) setExpenses(data.expenses);
+        if (Array.isArray(data.debts)) setDebts(data.debts);
+        if (Array.isArray(data.goals)) setGoals(data.goals);
+        if (Array.isArray(data.projects)) setProjects(data.projects);
+        if (data.settings && typeof data.settings === "object") setSettings(data.settings);
+        setImportMsg("\u0628\u0627\u0632\u06CC\u0627\u0628\u06CC \u0628\u0627 \u0645\u0648\u0641\u0642\u06CC\u062A \u0627\u0646\u062C\u0627\u0645 \u0634\u062F \u2705");
+      } catch (err) {
+        setImportMsg("\u0641\u0627\u06CC\u0644 \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A \u274C");
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  };
+  return /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 16 } }, /* @__PURE__ */ React.createElement(Card, { accent: COLORS.emerald }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 14, fontWeight: 700, marginBottom: 12 } }, "\u062E\u0631\u062C \u0627\u06CC\u0646 \u0645\u0627\u0647 \u0628\u0631 \u0627\u0633\u0627\u0633 \u062F\u0633\u062A\u0647"), categoryRows.length === 0 ? /* @__PURE__ */ React.createElement(EmptyState, { text: "\u0627\u06CC\u0646 \u0645\u0627\u0647 \u0647\u0646\u0648\u0632 \u062E\u0631\u062C\u06CC \u062B\u0628\u062A \u0646\u0634\u062F\u0647.", color: COLORS.emerald }) : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 8 } }, categoryRows.map(([cat, val]) => /* @__PURE__ */ React.createElement(BarRow, { key: cat, label: cat, value: val, max: categoryMax, color: COLORS.coral })))), /* @__PURE__ */ React.createElement(Card, { accent: COLORS.sky }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 14, fontWeight: 700, marginBottom: 12 } }, "\u062F\u0631\u0622\u0645\u062F \u062F\u0631 \u0628\u0631\u0627\u0628\u0631 \u062E\u0631\u062C (\u06F4 \u0647\u0641\u062A\u0647 \u0627\u062E\u06CC\u0631)"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 14 } }, weeks.map((w) => /* @__PURE__ */ React.createElement("div", { key: w.label }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, color: COLORS.textDim, marginBottom: 6 } }, w.label), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 4 } }, /* @__PURE__ */ React.createElement(BarRow, { label: "\u062F\u0631\u0622\u0645\u062F", value: w.inc, max: weekMax, color: COLORS.teal }), /* @__PURE__ */ React.createElement(BarRow, { label: "\u062E\u0631\u062C", value: w.exp, max: weekMax, color: COLORS.coral })))))), /* @__PURE__ */ React.createElement(Card, null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 14, fontWeight: 700, marginBottom: 4 } }, "\u067E\u0634\u062A\u06CC\u0628\u0627\u0646\u200C\u06AF\u06CC\u0631\u06CC"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: COLORS.textFaint, marginBottom: 12 } }, "\u06CC\u06A9 \u0641\u0627\u06CC\u0644 \u0627\u0632 \u0647\u0645\u0647\u200C\u06CC \u0627\u0637\u0644\u0627\u0639\u0627\u062A\u062A \u0628\u06AF\u06CC\u0631 \u062A\u0627 \u0627\u06AF\u0647 \u06AF\u0648\u0634\u06CC \u0639\u0648\u0636 \u06A9\u0631\u062F\u06CC \u06CC\u0627 \u0645\u0631\u0648\u0631\u06AF\u0631 \u0631\u0648 \u067E\u0627\u06A9 \u06A9\u0631\u062F\u06CC\u060C \u0686\u06CC\u0632\u06CC \u0627\u0632 \u062F\u0633\u062A \u0646\u0631\u0647."), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(Button, { onClick: exportData, accent: COLORS.emerald }, "\u2B07 \u062E\u0631\u0648\u062C\u06CC \u06AF\u0631\u0641\u062A\u0646 \u0627\u0632 \u062F\u0627\u062F\u0647\u200C\u0647\u0627"), /* @__PURE__ */ React.createElement(Button, { variant: "ghost", onClick: () => {
+    var _a;
+    return (_a = importInputRef.current) == null ? void 0 : _a.click();
+  } }, "\u2B06 \u0628\u0627\u0632\u06CC\u0627\u0628\u06CC \u0627\u0632 \u0641\u0627\u06CC\u0644 \u067E\u0634\u062A\u06CC\u0628\u0627\u0646"), /* @__PURE__ */ React.createElement("input", { ref: importInputRef, type: "file", accept: "application/json", style: { display: "none" }, onChange: handleImportFile })), importMsg && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 10, fontSize: 12.5, color: COLORS.textDim } }, importMsg)));
 }
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(React.createElement(App));
