@@ -326,6 +326,201 @@ function DonutRing({ pct, color, label, size = 92, strokeWidth = 10 }) {
     "\u066A"
   )), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: COLORS.textDim, textAlign: "center", lineHeight: 1.4 } }, label));
 }
+function MultiRingGauge({ score, rings, size = 176 }) {
+  const center = size / 2;
+  const strokeWidth = 9;
+  const gap = 4;
+  return /* @__PURE__ */ React.createElement("svg", { width: size, height: size }, /* @__PURE__ */ React.createElement("g", { transform: `rotate(-90 ${center} ${center})` }, rings.map((r, i) => {
+    const radius = center - strokeWidth / 2 - i * (strokeWidth + gap) - 2;
+    const circumference = 2 * Math.PI * radius;
+    const clamped = Math.max(0, Math.min(100, r.pct));
+    const offset = circumference * (1 - clamped / 100);
+    return /* @__PURE__ */ React.createElement(React.Fragment, { key: i }, /* @__PURE__ */ React.createElement("circle", { cx: center, cy: center, r: radius, fill: "none", stroke: "#0F1015", strokeWidth }), /* @__PURE__ */ React.createElement(
+      "circle",
+      {
+        cx: center,
+        cy: center,
+        r: radius,
+        fill: "none",
+        stroke: r.color,
+        strokeWidth,
+        strokeDasharray: circumference,
+        strokeDashoffset: offset,
+        strokeLinecap: "round",
+        style: { transition: "stroke-dashoffset .6s ease" }
+      }
+    ));
+  })), /* @__PURE__ */ React.createElement("text", { x: center, y: center - 6, textAnchor: "middle", fill: COLORS.text, fontSize: "28", fontFamily: "'JetBrains Mono', monospace", fontWeight: "800" }, toPersianDigits(Math.round(score))), /* @__PURE__ */ React.createElement("text", { x: center, y: center + 16, textAnchor: "middle", fill: COLORS.textFaint, fontSize: "11.5", fontFamily: "'Vazirmatn', sans-serif" }, "\u0627\u0632 \u06F1\u06F0\u06F0"));
+}
+function GaugeLegendItem({ color, pct, label }) {
+  return /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", alignItems: "center", gap: 4 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 15, fontWeight: 700, fontFamily: "'JetBrains Mono', monospace" } }, toPersianDigits(Math.round(pct)), "\u066A"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 4 } }, /* @__PURE__ */ React.createElement("span", { style: { width: 8, height: 8, borderRadius: "50%", background: color, display: "inline-block", flexShrink: 0 } }), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11.5, color: COLORS.textDim } }, label)));
+}
+function ThermoBar({ pct, color, label }) {
+  const clamped = Math.max(0, Math.min(100, pct));
+  return /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", alignItems: "center", gap: 8, flex: 1 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, color: COLORS.text } }, toPersianDigits(Math.round(clamped)), "\u066A"), /* @__PURE__ */ React.createElement("div", { style: {
+    position: "relative",
+    width: 34,
+    height: 128,
+    borderRadius: 17,
+    background: "#0F1015",
+    border: `1px solid ${COLORS.panelBorder}`,
+    overflow: "hidden",
+    display: "flex",
+    alignItems: "flex-end"
+  } }, /* @__PURE__ */ React.createElement("div", { style: {
+    width: "100%",
+    height: `${clamped}%`,
+    background: `linear-gradient(180deg, ${color}, ${color}AA)`,
+    boxShadow: `0 0 10px ${color}55`,
+    borderRadius: 17,
+    transition: "height .5s ease"
+  } })), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: COLORS.textFaint, textAlign: "center", lineHeight: 1.4, maxWidth: 90 } }, label));
+}
+function HealthGauge({ metrics, size = 190 }) {
+  const strokeWidth = 13;
+  const gap = 5;
+  const center = size / 2;
+  const overall = Math.round(metrics.reduce((s, m) => s + Math.max(0, Math.min(100, m.pct)), 0) / metrics.length);
+  let statusLabel, statusColor;
+  if (overall >= 80) {
+    statusLabel = "\u0639\u0627\u0644\u06CC";
+    statusColor = COLORS.teal;
+  } else if (overall >= 60) {
+    statusLabel = "\u062E\u0648\u0628";
+    statusColor = COLORS.sky;
+  } else if (overall >= 40) {
+    statusLabel = "\u0645\u062A\u0648\u0633\u0637";
+    statusColor = COLORS.gold;
+  } else {
+    statusLabel = "\u0646\u06CC\u0627\u0632 \u0628\u0647 \u062A\u0648\u062C\u0647";
+    statusColor = COLORS.coral;
+  }
+  return /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", alignItems: "center", gap: 14 } }, /* @__PURE__ */ React.createElement("div", { style: {
+    display: "flex",
+    alignItems: "center",
+    gap: 6,
+    padding: "5px 14px",
+    borderRadius: 999,
+    background: `${statusColor}18`,
+    border: `1px solid ${statusColor}55`,
+    color: statusColor,
+    fontSize: 12.5,
+    fontWeight: 600
+  } }, /* @__PURE__ */ React.createElement("span", null, "\u26A1"), /* @__PURE__ */ React.createElement("span", null, statusLabel)), /* @__PURE__ */ React.createElement("svg", { width: size, height: size, style: { transform: "rotate(-90deg)" } }, metrics.map((m, i) => {
+    const radius = center - strokeWidth / 2 - i * (strokeWidth + gap);
+    const circumference = 2 * Math.PI * radius;
+    const pct = Math.max(0, Math.min(100, m.pct));
+    const offset = circumference * (1 - pct / 100);
+    return /* @__PURE__ */ React.createElement("g", { key: i }, /* @__PURE__ */ React.createElement("circle", { cx: center, cy: center, r: radius, fill: "none", stroke: "#0F1015", strokeWidth }), /* @__PURE__ */ React.createElement(
+      "circle",
+      {
+        cx: center,
+        cy: center,
+        r: radius,
+        fill: "none",
+        stroke: m.color,
+        strokeWidth,
+        strokeDasharray: circumference,
+        strokeDashoffset: offset,
+        strokeLinecap: "round",
+        style: { transition: "stroke-dashoffset .6s ease" }
+      }
+    ));
+  }), /* @__PURE__ */ React.createElement(
+    "text",
+    {
+      x: center,
+      y: center - 6,
+      textAnchor: "middle",
+      dominantBaseline: "middle",
+      transform: `rotate(90 ${center} ${center})`,
+      fill: COLORS.text,
+      fontSize: "30",
+      fontFamily: "'JetBrains Mono', monospace",
+      fontWeight: "800"
+    },
+    toPersianDigits(overall)
+  ), /* @__PURE__ */ React.createElement(
+    "text",
+    {
+      x: center,
+      y: center + 20,
+      textAnchor: "middle",
+      dominantBaseline: "middle",
+      transform: `rotate(90 ${center} ${center})`,
+      fill: COLORS.textFaint,
+      fontSize: "13",
+      fontFamily: "'JetBrains Mono', monospace"
+    },
+    toPersianDigits("/100")
+  )), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 18, flexWrap: "wrap", justifyContent: "center" } }, metrics.map((m, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { display: "flex", flexDirection: "column", alignItems: "center", gap: 3 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 14, fontWeight: 700, fontFamily: "'JetBrains Mono', monospace", color: COLORS.text } }, toPersianDigits(Math.round(Math.max(0, Math.min(100, m.pct)))), "\u066A"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 5, fontSize: 11.5, color: COLORS.textFaint } }, /* @__PURE__ */ React.createElement("span", { style: { width: 8, height: 8, borderRadius: "50%", background: m.color, display: "inline-block" } }), m.label)))));
+}
+function MultiRingGauge({ rings, score, size = 172, strokeWidth = 13, gap = 5 }) {
+  const center = size / 2;
+  return /* @__PURE__ */ React.createElement("div", { style: { position: "relative", width: size, height: size } }, /* @__PURE__ */ React.createElement("svg", { width: size, height: size, style: { transform: "rotate(-90deg)" } }, rings.map((r, i) => {
+    const radius = center - strokeWidth / 2 - i * (strokeWidth + gap);
+    const circumference = 2 * Math.PI * radius;
+    const clamped = Math.max(0, Math.min(100, r.pct));
+    const offset = circumference * (1 - clamped / 100);
+    return /* @__PURE__ */ React.createElement(React.Fragment, { key: i }, /* @__PURE__ */ React.createElement("circle", { cx: center, cy: center, r: radius, fill: "none", stroke: "#0F1015", strokeWidth }), /* @__PURE__ */ React.createElement(
+      "circle",
+      {
+        cx: center,
+        cy: center,
+        r: radius,
+        fill: "none",
+        stroke: r.color,
+        strokeWidth,
+        strokeDasharray: circumference,
+        strokeDashoffset: offset,
+        strokeLinecap: "round",
+        style: { transition: "stroke-dashoffset .6s ease" }
+      }
+    ));
+  })), /* @__PURE__ */ React.createElement("div", { style: {
+    position: "absolute",
+    inset: 0,
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center"
+  } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 30, fontWeight: 800, fontFamily: "'JetBrains Mono', monospace", color: COLORS.text, lineHeight: 1 } }, toPersianDigits(score)), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: COLORS.textFaint, marginTop: 2 } }, "\u0627\u0632 ", toPersianDigits(100))));
+}
+function ConcentricRings({ metrics, size = 190 }) {
+  const strokeWidth = 13;
+  const gap = 6;
+  return /* @__PURE__ */ React.createElement("svg", { width: size, height: size, style: { transform: "rotate(-90deg)" } }, metrics.map((m, i) => {
+    const radius = size / 2 - strokeWidth / 2 - i * (strokeWidth + gap);
+    const circumference = 2 * Math.PI * radius;
+    const clamped = Math.max(0, Math.min(100, m.pct));
+    const offset = circumference * (1 - clamped / 100);
+    return /* @__PURE__ */ React.createElement("g", { key: i }, /* @__PURE__ */ React.createElement("circle", { cx: size / 2, cy: size / 2, r: radius, fill: "none", stroke: "#0F1015", strokeWidth }), /* @__PURE__ */ React.createElement(
+      "circle",
+      {
+        cx: size / 2,
+        cy: size / 2,
+        r: radius,
+        fill: "none",
+        stroke: m.color,
+        strokeWidth,
+        strokeDasharray: circumference,
+        strokeDashoffset: offset,
+        strokeLinecap: "round",
+        style: { transition: "stroke-dashoffset .6s ease" }
+      }
+    ));
+  }));
+}
+function HealthGauge({ metrics, score, size = 190 }) {
+  return /* @__PURE__ */ React.createElement("div", { style: { position: "relative", width: size, height: size } }, /* @__PURE__ */ React.createElement(ConcentricRings, { metrics, size }), /* @__PURE__ */ React.createElement("div", { style: {
+    position: "absolute",
+    inset: 0,
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center"
+  } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'JetBrains Mono', monospace", fontSize: 30, fontWeight: 800, color: COLORS.text } }, toPersianDigits(score), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 15, color: COLORS.textFaint, fontWeight: 600 } }, "/\u06F1\u06F0\u06F0")), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: COLORS.textFaint, marginTop: 2 } }, "\u0633\u0644\u0627\u0645\u062A \u0645\u0627\u0644\u06CC")));
+}
 function Card({ children, style, accent }) {
   return /* @__PURE__ */ React.createElement("div", { style: {
     position: "relative",
@@ -552,14 +747,35 @@ function HomeTab({ totalIncome, totalExpenses, totalInstallmentsDue, totalDebtRe
     padding: "10px 14px",
     fontSize: 13,
     color: COLORS.coral
-  } }, "\u26A0\uFE0F \u062E\u0631\u062C \u0627\u06CC\u0646 \u0647\u0641\u062A\u0647 (", fmt(weekExpenseTotal), ") \u0627\u0632 \u0633\u0642\u0641\u06CC \u06A9\u0647 \u062A\u0639\u06CC\u06CC\u0646 \u06A9\u0631\u062F\u06CC (", fmt(ceiling), ") \u0628\u06CC\u0634\u062A\u0631 \u0634\u062F\u0647")), (streak > 0 || paidOffDebts.length > 0 || completedGoals.length > 0) && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" } }, streak > 0 && /* @__PURE__ */ React.createElement(Badge, { icon: "\u{1F525}", text: `${toPersianDigits(streak)} \u0631\u0648\u0632 \u067E\u0634\u062A\u200C\u0633\u0631\u0647\u0645 \u062B\u0628\u062A`, color: COLORS.orange }), paidOffDebts.length > 0 && /* @__PURE__ */ React.createElement(Badge, { icon: "\u{1F3C6}", text: `${toPersianDigits(paidOffDebts.length)} \u0628\u062F\u0647\u06CC \u062A\u0633\u0648\u06CC\u0647\u200C\u0634\u062F\u0647`, color: COLORS.gold }), completedGoals.length > 0 && /* @__PURE__ */ React.createElement(Badge, { icon: "\u{1F3AF}", text: `${toPersianDigits(completedGoals.length)} \u0647\u062F\u0641 \u06A9\u0627\u0645\u0644\u200C\u0634\u062F\u0647`, color: COLORS.violet })), /* @__PURE__ */ React.createElement(Card, null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 14, fontWeight: 700, marginBottom: 14 } }, "\u0646\u0645\u0627\u06CC \u06A9\u0644\u06CC"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-around", flexWrap: "wrap", gap: 16 } }, /* @__PURE__ */ React.createElement(
-    DonutRing,
+  } }, "\u26A0\uFE0F \u062E\u0631\u062C \u0627\u06CC\u0646 \u0647\u0641\u062A\u0647 (", fmt(weekExpenseTotal), ") \u0627\u0632 \u0633\u0642\u0641\u06CC \u06A9\u0647 \u062A\u0639\u06CC\u06CC\u0646 \u06A9\u0631\u062F\u06CC (", fmt(ceiling), ") \u0628\u06CC\u0634\u062A\u0631 \u0634\u062F\u0647")), (streak > 0 || paidOffDebts.length > 0 || completedGoals.length > 0) && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" } }, streak > 0 && /* @__PURE__ */ React.createElement(Badge, { icon: "\u{1F525}", text: `${toPersianDigits(streak)} \u0631\u0648\u0632 \u067E\u0634\u062A\u200C\u0633\u0631\u0647\u0645 \u062B\u0628\u062A`, color: COLORS.orange }), paidOffDebts.length > 0 && /* @__PURE__ */ React.createElement(Badge, { icon: "\u{1F3C6}", text: `${toPersianDigits(paidOffDebts.length)} \u0628\u062F\u0647\u06CC \u062A\u0633\u0648\u06CC\u0647\u200C\u0634\u062F\u0647`, color: COLORS.gold }), completedGoals.length > 0 && /* @__PURE__ */ React.createElement(Badge, { icon: "\u{1F3AF}", text: `${toPersianDigits(completedGoals.length)} \u0647\u062F\u0641 \u06A9\u0627\u0645\u0644\u200C\u0634\u062F\u0647`, color: COLORS.violet })), /* @__PURE__ */ React.createElement(Card, null, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 14, fontWeight: 700 } }, "\u0646\u0645\u0627\u06CC \u06A9\u0644\u06CC"), (() => {
+    const remainPct = totalIncome > 0 ? Math.max(0, Math.min(100, netFree / totalIncome * 100)) : 0;
+    const overallScore = Math.round((remainPct + debtPaidPct + goalsAvgPct) / 3);
+    const statusInfo = overallScore >= 80 ? { text: "\u0639\u0627\u0644\u06CC", icon: "\u26A1", color: COLORS.teal } : overallScore >= 55 ? { text: "\u062E\u0648\u0628", icon: "\u{1F642}", color: COLORS.gold } : overallScore >= 30 ? { text: "\u0645\u062A\u0648\u0633\u0637", icon: "\u26A0\uFE0F", color: COLORS.orange } : { text: "\u0646\u06CC\u0627\u0632 \u0628\u0647 \u062A\u0648\u062C\u0647", icon: "\u{1F53B}", color: COLORS.coral };
+    return /* @__PURE__ */ React.createElement(Badge, { icon: statusInfo.icon, text: statusInfo.text, color: statusInfo.color });
+  })()), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, color: COLORS.textDim, lineHeight: 1.8, marginBottom: 16 } }, (() => {
+    const remainPct = totalIncome > 0 ? Math.round(netFree / totalIncome * 100) : null;
+    let mood;
+    if (remainPct === null) mood = "\u0647\u0646\u0648\u0632 \u062F\u0631\u0622\u0645\u062F\u06CC \u062B\u0628\u062A \u0646\u06A9\u0631\u062F\u06CC \u2014 \u0627\u0632 \u062A\u0628 \u062F\u0631\u0622\u0645\u062F \u0634\u0631\u0648\u0639 \u06A9\u0646.";
+    else if (netFree < 0) mood = "\u062E\u0631\u062C\u062A \u0627\u0632 \u062F\u0631\u0622\u0645\u062F\u062A \u0628\u06CC\u0634\u062A\u0631 \u0634\u062F\u0647\u060C \u0628\u0647\u062A\u0631\u0647 \u06CC\u0647 \u0646\u06AF\u0627\u0647 \u0628\u0647 \u062E\u0631\u062C\u200C\u0647\u0627 \u0628\u0646\u062F\u0627\u0632\u06CC.";
+    else if (remainPct >= 50) mood = "\u0631\u0648\u0646\u062F \u062E\u06CC\u0644\u06CC \u062E\u0648\u0628\u06CC\u0647 \u{1F44D}";
+    else if (remainPct >= 20) mood = "\u0631\u0648\u0646\u062F \u0642\u0627\u0628\u0644\u200C\u0642\u0628\u0648\u0644\u06CC\u0647.";
+    else mood = "\u0628\u0627\u0642\u06CC\u200C\u0645\u0648\u0646\u062F\u0647\u200C\u062A \u06A9\u0645\u0647\u060C \u062D\u0648\u0627\u0633\u062A \u0628\u0647 \u062E\u0631\u062C\u200C\u0647\u0627 \u0628\u0627\u0634\u0647.";
+    return remainPct === null ? mood : `\u0627\u06CC\u0646 \u0645\u0627\u0647 ${toPersianDigits(remainPct)}\u066A \u062F\u0631\u0622\u0645\u062F\u062A \u0628\u0627\u0642\u06CC \u0645\u0648\u0646\u062F\u0647 \u0648 ${toPersianDigits(Math.round(debtPaidPct))}\u066A \u0628\u062F\u0647\u06CC\u200C\u0647\u0627\u062A \u062A\u0633\u0648\u06CC\u0647 \u0634\u062F\u0647 \u2014 ${mood}`;
+  })()), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "center", marginBottom: 18 } }, /* @__PURE__ */ React.createElement(
+    HealthGauge,
     {
-      pct: totalIncome > 0 ? netFree / totalIncome * 100 : 0,
-      color: netFree >= 0 ? COLORS.teal : COLORS.coral,
-      label: "\u0628\u0627\u0642\u06CC\u200C\u0645\u0627\u0646\u062F\u0647 \u0627\u0632 \u062F\u0631\u0622\u0645\u062F"
+      metrics: [
+        { pct: totalIncome > 0 ? netFree / totalIncome * 100 : 0, color: COLORS.teal },
+        { pct: debtPaidPct, color: COLORS.gold },
+        { pct: goalsAvgPct, color: COLORS.violet }
+      ],
+      score: Math.round(((totalIncome > 0 ? Math.max(0, Math.min(100, netFree / totalIncome * 100)) : 0) + debtPaidPct + goalsAvgPct) / 3)
     }
-  ), /* @__PURE__ */ React.createElement(DonutRing, { pct: debtPaidPct, color: COLORS.gold, label: "\u062A\u0633\u0648\u06CC\u0647\u200C\u06CC \u0628\u062F\u0647\u06CC\u200C\u0647\u0627" }), /* @__PURE__ */ React.createElement(DonutRing, { pct: goalsAvgPct, color: COLORS.violet, label: "\u0645\u06CC\u0627\u0646\u06AF\u06CC\u0646 \u067E\u06CC\u0634\u0631\u0641\u062A \u0627\u0647\u062F\u0627\u0641" }))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 12, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(StatCard, { label: "\u062C\u0645\u0639 \u062F\u0631\u0622\u0645\u062F \u062B\u0628\u062A\u200C\u0634\u062F\u0647", value: fmt(totalIncome), color: COLORS.teal, sub: "\u062A\u0648\u0645\u0627\u0646" }), /* @__PURE__ */ React.createElement(StatCard, { label: "\u062C\u0645\u0639 \u062E\u0631\u062C\u200C\u0647\u0627", value: fmt(totalExpenses), color: COLORS.coral, sub: "\u062A\u0648\u0645\u0627\u0646" }), /* @__PURE__ */ React.createElement(StatCard, { label: "\u062C\u0645\u0639 \u0627\u0642\u0633\u0627\u0637 \u0645\u0627\u0647\u0627\u0646\u0647", value: fmt(totalInstallmentsDue), color: COLORS.gold, sub: "\u062A\u0648\u0645\u0627\u0646" }), /* @__PURE__ */ React.createElement(
+  )), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-around", flexWrap: "wrap", gap: 10 } }, [
+    { label: "\u0628\u0627\u0642\u06CC\u200C\u0645\u0627\u0646\u062F\u0647 \u0627\u0632 \u062F\u0631\u0622\u0645\u062F", pct: totalIncome > 0 ? netFree / totalIncome * 100 : 0, color: COLORS.teal },
+    { label: "\u062A\u0633\u0648\u06CC\u0647\u200C\u06CC \u0628\u062F\u0647\u06CC\u200C\u0647\u0627", pct: debtPaidPct, color: COLORS.gold },
+    { label: "\u067E\u06CC\u0634\u0631\u0641\u062A \u0627\u0647\u062F\u0627\u0641", pct: goalsAvgPct, color: COLORS.violet }
+  ].map((m) => /* @__PURE__ */ React.createElement("div", { key: m.label, style: { display: "flex", flexDirection: "column", alignItems: "center", gap: 4, minWidth: 88 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 6 } }, /* @__PURE__ */ React.createElement("span", { style: { width: 8, height: 8, borderRadius: "50%", background: m.color, display: "inline-block" } }), /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'JetBrains Mono', monospace", fontSize: 13, fontWeight: 700 } }, toPersianDigits(Math.round(Math.max(0, Math.min(100, m.pct)))), "\u066A")), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: COLORS.textFaint, textAlign: "center" } }, m.label))))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 12, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(StatCard, { label: "\u062C\u0645\u0639 \u062F\u0631\u0622\u0645\u062F \u062B\u0628\u062A\u200C\u0634\u062F\u0647", value: fmt(totalIncome), color: COLORS.teal, sub: "\u062A\u0648\u0645\u0627\u0646" }), /* @__PURE__ */ React.createElement(StatCard, { label: "\u062C\u0645\u0639 \u062E\u0631\u062C\u200C\u0647\u0627", value: fmt(totalExpenses), color: COLORS.coral, sub: "\u062A\u0648\u0645\u0627\u0646" }), /* @__PURE__ */ React.createElement(StatCard, { label: "\u062C\u0645\u0639 \u0627\u0642\u0633\u0627\u0637 \u0645\u0627\u0647\u0627\u0646\u0647", value: fmt(totalInstallmentsDue), color: COLORS.gold, sub: "\u062A\u0648\u0645\u0627\u0646" }), /* @__PURE__ */ React.createElement(
     StatCard,
     {
       label: "\u0628\u0627\u0642\u06CC\u200C\u0645\u0627\u0646\u062F\u0647 \u0648\u0627\u0642\u0639\u06CC",
@@ -712,6 +928,11 @@ function ProjectsTab({ projects, setProjects }) {
   } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", marginBottom: 6 } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 600 } }, p.title), /* @__PURE__ */ React.createElement(Button, { variant: "danger", onClick: () => remove(p.id) }, "\u062D\u0630\u0641")), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: COLORS.textFaint, marginBottom: 8 } }, formatJalali(p.date)), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 16, flexWrap: "wrap", fontSize: 12.5, color: COLORS.textDim } }, /* @__PURE__ */ React.createElement("span", null, "\u0645\u062A\u0631\u0627\u0698: ", /* @__PURE__ */ React.createElement("b", { style: { fontFamily: "'JetBrains Mono', monospace", color: COLORS.text } }, Number(p.area || 0).toFixed(1), " \u0645\u062A\u0631")), /* @__PURE__ */ React.createElement("span", null, "\u062F\u0633\u062A\u0645\u0632\u062F: ", /* @__PURE__ */ React.createElement("b", { style: { fontFamily: "'JetBrains Mono', monospace", color: COLORS.orange } }, fmt(p.laborTotal))), /* @__PURE__ */ React.createElement("span", null, "\u0633\u0648\u062F: ", /* @__PURE__ */ React.createElement("b", { style: { fontFamily: "'JetBrains Mono', monospace", color: Number(p.profit) >= 0 ? COLORS.teal : COLORS.coral } }, fmt(p.profit)))))))));
 }
 function ReportsTab({ income, expenses, debts, goals, projects, settings, setIncome, setExpenses, setDebts, setGoals, setProjects, setSettings }) {
+  const totalIncome = income.reduce((s, i) => s + Number(i.amount || 0), 0);
+  const totalExpenses = expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+  const totalInstallmentsDue = debts.reduce((s, d) => s + Number(d.installment || 0), 0);
+  const totalDebtRemaining = debts.reduce((s, d) => s + Math.max(0, Number(d.total || 0) - Number(d.paid || 0)), 0);
+  const netFree = totalIncome - totalExpenses - totalInstallmentsDue;
   const now = /* @__PURE__ */ new Date();
   const monthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
   const monthExpenses = expenses.filter((e) => (e.date || "").startsWith(monthPrefix));
@@ -734,6 +955,45 @@ function ReportsTab({ income, expenses, debts, goals, projects, settings, setInc
     return { label, inc, exp };
   });
   const weekMax = Math.max(1, ...weeks.map((w) => Math.max(w.inc, w.exp)));
+  const insights = [];
+  if (categoryRows.length > 0) {
+    const [topCat, topVal] = categoryRows[0];
+    const pctOfExpenses = totalExpenses > 0 ? Math.round(topVal / totalExpenses * 100) : 0;
+    if (pctOfExpenses >= 15) {
+      const potentialSave = Math.round(topVal * 0.2);
+      insights.push({ icon: "\u2702\uFE0F", color: COLORS.coral, text: `\u0628\u06CC\u0634\u062A\u0631\u06CC\u0646 \u062E\u0631\u062C \u0627\u06CC\u0646 \u0645\u0627\u0647 \u062A\u0648\u06CC \xAB${topCat}\xBB \u0628\u0648\u062F\u0647 (${toPersianDigits(pctOfExpenses)}\u066A \u0627\u0632 \u06A9\u0644 \u062E\u0631\u062C\u200C\u0647\u0627). \u0627\u06AF\u0647 \u06F2\u06F0\u066A \u06A9\u0645\u062A\u0631\u0634 \u06A9\u0646\u06CC\u060C \u062D\u062F\u0648\u062F ${fmt(potentialSave)} \u062A\u0648\u0645\u0627\u0646 \u062F\u0631 \u0645\u0627\u0647 \u0635\u0631\u0641\u0647\u200C\u062C\u0648\u06CC\u06CC \u0645\u06CC\u200C\u0634\u0647.` });
+    }
+  }
+  if (totalIncome > 0 && totalInstallmentsDue > 0) {
+    const ratio = Math.round(totalInstallmentsDue / totalIncome * 100);
+    if (ratio >= 30) {
+      insights.push({ icon: "\u26A0\uFE0F", color: COLORS.gold, text: `\u0627\u0642\u0633\u0627\u0637 \u0645\u0627\u0647\u0627\u0646\u0647\u200C\u062A \u062D\u062F\u0648\u062F ${toPersianDigits(ratio)}\u066A \u0627\u0632 \u06A9\u0644 \u062F\u0631\u0622\u0645\u062F\u062A\u0647 \u2014 \u0646\u0633\u0628\u062A \u0633\u0646\u06AF\u06CC\u0646\u06CC\u0647. \u062A\u0627 \u0648\u0642\u062A\u06CC \u0627\u06CC\u0646 \u0646\u0633\u0628\u062A \u0628\u0627\u0644\u0627\u0633\u062A\u060C \u0628\u0647\u062A\u0631\u0647 \u0628\u062F\u0647\u06CC \u062C\u062F\u06CC\u062F \u0646\u06AF\u06CC\u0631\u06CC.` });
+    }
+  }
+  if (totalDebtRemaining > 0) {
+    const months = totalInstallmentsDue > 0 ? Math.ceil(totalDebtRemaining / totalInstallmentsDue) : null;
+    insights.push({
+      icon: "\u{1F3AF}",
+      color: COLORS.gold,
+      text: months ? `\u0628\u0627 \u0631\u0648\u0646\u062F \u0641\u0639\u0644\u06CC \u0642\u0633\u0637\u200C\u0647\u0627\u060C \u062D\u062F\u0648\u062F ${toPersianDigits(months)} \u0645\u0627\u0647 \u062F\u06CC\u06AF\u0647 \u0628\u062F\u0647\u06CC\u200C\u0647\u0627\u062A \u06A9\u0627\u0645\u0644 \u062A\u0633\u0648\u06CC\u0647 \u0645\u06CC\u200C\u0634\u0647. \u062A\u0627 \u0627\u0648\u0646\u200C\u0645\u0648\u0642\u0639 \u0645\u0646\u0637\u0642\u06CC\u200C\u062A\u0631\u0647 \u062A\u0645\u0631\u06A9\u0632 \u0631\u0648 \u0631\u0648\u06CC \u0628\u062F\u0647\u06CC \u0628\u0630\u0627\u0631\u06CC \u062A\u0627 \u0633\u0631\u0645\u0627\u06CC\u0647\u200C\u06AF\u0630\u0627\u0631\u06CC \u062C\u062F\u06CC\u062F.` : `\u0647\u0646\u0648\u0632 \u0628\u062F\u0647\u06CC \u062F\u0627\u0631\u06CC \u2014 \u0642\u0628\u0644 \u0627\u0632 \u0647\u0631 \u0633\u0631\u0645\u0627\u06CC\u0647\u200C\u06AF\u0630\u0627\u0631\u06CC\u060C \u0627\u0648\u0644 \u062A\u0645\u0631\u06A9\u0632 \u0631\u0648 \u062A\u0633\u0648\u06CC\u0647\u200C\u06CC \u0628\u062F\u0647\u06CC \u0628\u0630\u0627\u0631\u06CC \u0645\u0639\u0645\u0648\u0644\u0627\u064B \u0628\u0647\u200C\u0635\u0631\u0641\u0647\u200C\u062A\u0631\u0647.`
+    });
+  } else if (netFree > 0) {
+    const suggested = Math.round(netFree * 0.3);
+    insights.push({
+      icon: "\u{1F4B0}",
+      color: COLORS.teal,
+      text: `\u0628\u062F\u0647\u06CC\u200C\u0627\u06CC \u0646\u062F\u0627\u0631\u06CC \u0648 \u062D\u062F\u0648\u062F ${fmt(netFree)} \u062A\u0648\u0645\u0627\u0646 \u0627\u06CC\u0646 \u062F\u0648\u0631\u0647 \u0628\u0631\u0627\u062A \u0628\u0627\u0642\u06CC \u0645\u0648\u0646\u062F\u0647. \u06CC\u0647 \u0628\u062E\u0634\u0634 (\u0645\u062B\u0644\u0627\u064B ${fmt(suggested)} \u062A\u0648\u0645\u0627\u0646) \u0631\u0648 \u0645\u06CC\u200C\u062A\u0648\u0646\u06CC \u067E\u0633\u200C\u0627\u0646\u062F\u0627\u0632 \u06CC\u0627 \u0633\u0631\u0645\u0627\u06CC\u0647\u200C\u06AF\u0630\u0627\u0631\u06CC \u06A9\u0646\u06CC \u2014 \u06AF\u0632\u06CC\u0646\u0647\u200C\u0647\u0627\u06CC \u0645\u0639\u0645\u0648\u0644: \u0637\u0644\u0627\u060C \u0635\u0646\u062F\u0648\u0642\u200C\u0647\u0627\u06CC \u06A9\u0645\u200C\u0631\u06CC\u0633\u06A9\u060C \u06CC\u0627 \u062D\u0633\u0627\u0628 \u0633\u067E\u0631\u062F\u0647. \u0645\u0646 \u0645\u0634\u0627\u0648\u0631 \u0645\u0627\u0644\u06CC \u0646\u06CC\u0633\u062A\u0645\u061B \u0627\u06CC\u0646 \u0641\u0642\u0637 \u06CC\u0647 \u0686\u0627\u0631\u0686\u0648\u0628 \u06A9\u0644\u06CC\u0647\u060C \u062A\u0635\u0645\u06CC\u0645 \u0646\u0647\u0627\u06CC\u06CC \u0628\u0627 \u062E\u0648\u062F\u062A\u0647.`
+    });
+  }
+  if (weeks.length >= 2 && weeks[1].exp > 0) {
+    const diff = weeks[0].exp - weeks[1].exp;
+    const pct = Math.round(diff / weeks[1].exp * 100);
+    if (pct >= 20) {
+      insights.push({ icon: "\u{1F4C8}", color: COLORS.coral, text: `\u062E\u0631\u062C \u0627\u06CC\u0646 \u0647\u0641\u062A\u0647 \u0646\u0633\u0628\u062A \u0628\u0647 \u0647\u0641\u062A\u0647\u200C\u06CC \u0642\u0628\u0644 \u062D\u062F\u0648\u062F ${toPersianDigits(pct)}\u066A \u0628\u06CC\u0634\u062A\u0631 \u0634\u062F\u0647.` });
+    } else if (pct <= -20) {
+      insights.push({ icon: "\u{1F4C9}", color: COLORS.teal, text: `\u062E\u0631\u062C \u0627\u06CC\u0646 \u0647\u0641\u062A\u0647 \u0646\u0633\u0628\u062A \u0628\u0647 \u0647\u0641\u062A\u0647\u200C\u06CC \u0642\u0628\u0644 \u062D\u062F\u0648\u062F ${toPersianDigits(Math.abs(pct))}\u066A \u06A9\u0645\u062A\u0631 \u0634\u062F\u0647 \u2014 \u0639\u0627\u0644\u06CC\u0647.` });
+    }
+  }
   const exportData = () => {
     const data = { income, expenses, debts, goals, projects, settings, exportedAt: todayISO() };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
@@ -770,7 +1030,18 @@ function ReportsTab({ income, expenses, debts, goals, projects, settings, setInc
     reader.readAsText(file);
     e.target.value = "";
   };
-  return /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 16 } }, /* @__PURE__ */ React.createElement(Card, { accent: COLORS.emerald }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 14, fontWeight: 700, marginBottom: 12 } }, "\u062E\u0631\u062C \u0627\u06CC\u0646 \u0645\u0627\u0647 \u0628\u0631 \u0627\u0633\u0627\u0633 \u062F\u0633\u062A\u0647"), categoryRows.length === 0 ? /* @__PURE__ */ React.createElement(EmptyState, { text: "\u0627\u06CC\u0646 \u0645\u0627\u0647 \u0647\u0646\u0648\u0632 \u062E\u0631\u062C\u06CC \u062B\u0628\u062A \u0646\u0634\u062F\u0647.", color: COLORS.emerald }) : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 8 } }, categoryRows.map(([cat, val]) => /* @__PURE__ */ React.createElement(BarRow, { key: cat, label: cat, value: val, max: categoryMax, color: COLORS.coral })))), /* @__PURE__ */ React.createElement(Card, { accent: COLORS.sky }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 14, fontWeight: 700, marginBottom: 12 } }, "\u062F\u0631\u0622\u0645\u062F \u062F\u0631 \u0628\u0631\u0627\u0628\u0631 \u062E\u0631\u062C (\u06F4 \u0647\u0641\u062A\u0647 \u0627\u062E\u06CC\u0631)"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 14 } }, weeks.map((w) => /* @__PURE__ */ React.createElement("div", { key: w.label }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, color: COLORS.textDim, marginBottom: 6 } }, w.label), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 4 } }, /* @__PURE__ */ React.createElement(BarRow, { label: "\u062F\u0631\u0622\u0645\u062F", value: w.inc, max: weekMax, color: COLORS.teal }), /* @__PURE__ */ React.createElement(BarRow, { label: "\u062E\u0631\u062C", value: w.exp, max: weekMax, color: COLORS.coral })))))), /* @__PURE__ */ React.createElement(Card, null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 14, fontWeight: 700, marginBottom: 4 } }, "\u067E\u0634\u062A\u06CC\u0628\u0627\u0646\u200C\u06AF\u06CC\u0631\u06CC"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: COLORS.textFaint, marginBottom: 12 } }, "\u06CC\u06A9 \u0641\u0627\u06CC\u0644 \u0627\u0632 \u0647\u0645\u0647\u200C\u06CC \u0627\u0637\u0644\u0627\u0639\u0627\u062A\u062A \u0628\u06AF\u06CC\u0631 \u062A\u0627 \u0627\u06AF\u0647 \u06AF\u0648\u0634\u06CC \u0639\u0648\u0636 \u06A9\u0631\u062F\u06CC \u06CC\u0627 \u0645\u0631\u0648\u0631\u06AF\u0631 \u0631\u0648 \u067E\u0627\u06A9 \u06A9\u0631\u062F\u06CC\u060C \u0686\u06CC\u0632\u06CC \u0627\u0632 \u062F\u0633\u062A \u0646\u0631\u0647."), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(Button, { onClick: exportData, accent: COLORS.emerald }, "\u2B07 \u062E\u0631\u0648\u062C\u06CC \u06AF\u0631\u0641\u062A\u0646 \u0627\u0632 \u062F\u0627\u062F\u0647\u200C\u0647\u0627"), /* @__PURE__ */ React.createElement(Button, { variant: "ghost", onClick: () => {
+  return /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 16 } }, /* @__PURE__ */ React.createElement(Card, { accent: COLORS.orange }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 14, fontWeight: 700, marginBottom: 4 } }, "\u062A\u062D\u0644\u06CC\u0644 \u0648 \u067E\u06CC\u0634\u0646\u0647\u0627\u062F"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: COLORS.textFaint, marginBottom: 12 } }, "\u0628\u0631 \u0627\u0633\u0627\u0633 \u062F\u0627\u062F\u0647\u200C\u0647\u0627\u06CC\u06CC \u06A9\u0647 \u062E\u0648\u062F\u062A \u062B\u0628\u062A \u06A9\u0631\u062F\u06CC \u2014 \u0647\u0631\u0686\u06CC \u0628\u06CC\u0634\u062A\u0631 \u062B\u0628\u062A \u06A9\u0646\u06CC\u060C \u062F\u0642\u06CC\u0642\u200C\u062A\u0631 \u0645\u06CC\u200C\u0634\u0647."), insights.length === 0 ? /* @__PURE__ */ React.createElement(EmptyState, { text: "\u0647\u0646\u0648\u0632 \u062F\u0627\u062F\u0647\u200C\u06CC \u06A9\u0627\u0641\u06CC \u0628\u0631\u0627\u06CC \u062A\u062D\u0644\u06CC\u0644 \u0646\u06CC\u0633\u062A \u2014 \u0686\u0646\u062F \u0631\u0648\u0632 \u062F\u06CC\u06AF\u0647 \u062E\u0631\u062C \u0648 \u062F\u0631\u0622\u0645\u062F\u062A \u0631\u0648 \u062B\u0628\u062A \u06A9\u0646.", color: COLORS.orange }) : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 8 } }, insights.map((ins, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: {
+    display: "flex",
+    gap: 10,
+    alignItems: "flex-start",
+    background: `${ins.color}18`,
+    border: `1px solid ${ins.color}55`,
+    borderRadius: 10,
+    padding: "10px 14px",
+    fontSize: 12.5,
+    color: COLORS.text,
+    lineHeight: 1.9
+  } }, /* @__PURE__ */ React.createElement("span", { style: { flexShrink: 0 } }, ins.icon), /* @__PURE__ */ React.createElement("span", null, ins.text))))), /* @__PURE__ */ React.createElement(Card, { accent: COLORS.emerald }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 14, fontWeight: 700, marginBottom: 12 } }, "\u062E\u0631\u062C \u0627\u06CC\u0646 \u0645\u0627\u0647 \u0628\u0631 \u0627\u0633\u0627\u0633 \u062F\u0633\u062A\u0647"), categoryRows.length === 0 ? /* @__PURE__ */ React.createElement(EmptyState, { text: "\u0627\u06CC\u0646 \u0645\u0627\u0647 \u0647\u0646\u0648\u0632 \u062E\u0631\u062C\u06CC \u062B\u0628\u062A \u0646\u0634\u062F\u0647.", color: COLORS.emerald }) : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 8 } }, categoryRows.map(([cat, val]) => /* @__PURE__ */ React.createElement(BarRow, { key: cat, label: cat, value: val, max: categoryMax, color: COLORS.coral })))), /* @__PURE__ */ React.createElement(Card, { accent: COLORS.sky }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 14, fontWeight: 700, marginBottom: 12 } }, "\u062F\u0631\u0622\u0645\u062F \u062F\u0631 \u0628\u0631\u0627\u0628\u0631 \u062E\u0631\u062C (\u06F4 \u0647\u0641\u062A\u0647 \u0627\u062E\u06CC\u0631)"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 14 } }, weeks.map((w) => /* @__PURE__ */ React.createElement("div", { key: w.label }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, color: COLORS.textDim, marginBottom: 6 } }, w.label), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 4 } }, /* @__PURE__ */ React.createElement(BarRow, { label: "\u062F\u0631\u0622\u0645\u062F", value: w.inc, max: weekMax, color: COLORS.teal }), /* @__PURE__ */ React.createElement(BarRow, { label: "\u062E\u0631\u062C", value: w.exp, max: weekMax, color: COLORS.coral })))))), /* @__PURE__ */ React.createElement(Card, null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 14, fontWeight: 700, marginBottom: 4 } }, "\u067E\u0634\u062A\u06CC\u0628\u0627\u0646\u200C\u06AF\u06CC\u0631\u06CC"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: COLORS.textFaint, marginBottom: 12 } }, "\u06CC\u06A9 \u0641\u0627\u06CC\u0644 \u0627\u0632 \u0647\u0645\u0647\u200C\u06CC \u0627\u0637\u0644\u0627\u0639\u0627\u062A\u062A \u0628\u06AF\u06CC\u0631 \u062A\u0627 \u0627\u06AF\u0647 \u06AF\u0648\u0634\u06CC \u0639\u0648\u0636 \u06A9\u0631\u062F\u06CC \u06CC\u0627 \u0645\u0631\u0648\u0631\u06AF\u0631 \u0631\u0648 \u067E\u0627\u06A9 \u06A9\u0631\u062F\u06CC\u060C \u0686\u06CC\u0632\u06CC \u0627\u0632 \u062F\u0633\u062A \u0646\u0631\u0647."), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(Button, { onClick: exportData, accent: COLORS.emerald }, "\u2B07 \u062E\u0631\u0648\u062C\u06CC \u06AF\u0631\u0641\u062A\u0646 \u0627\u0632 \u062F\u0627\u062F\u0647\u200C\u0647\u0627"), /* @__PURE__ */ React.createElement(Button, { variant: "ghost", onClick: () => {
     var _a;
     return (_a = importInputRef.current) == null ? void 0 : _a.click();
   } }, "\u2B06 \u0628\u0627\u0632\u06CC\u0627\u0628\u06CC \u0627\u0632 \u0641\u0627\u06CC\u0644 \u067E\u0634\u062A\u06CC\u0628\u0627\u0646"), /* @__PURE__ */ React.createElement("input", { ref: importInputRef, type: "file", accept: "application/json", style: { display: "none" }, onChange: handleImportFile })), importMsg && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 10, fontSize: 12.5, color: COLORS.textDim } }, importMsg)));
